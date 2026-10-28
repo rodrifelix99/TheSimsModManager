@@ -534,6 +534,42 @@ void main() {
     expect(find.text('CAS  1'), findsNothing);
   });
 
+  testWidgets('ctrl+A ticks what is showing, and escape lets it go',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 824);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({'soundEffects': false});
+    final tempDir = Directory.systemTemp.createTempSync('mod_manager_ui');
+    addTearDown(() => tempDir.deleteSync(recursive: true));
+    for (final name in ['alpha', 'beta', 'gamma']) {
+      File(p.join(tempDir.path, '$name.package')).writeAsStringSync('x');
+    }
+
+    final registry = GameRegistry([_FakeAdapter(tempDir)]);
+    final settings = await SettingsStore.load();
+    await _pump(tester, registry, settings, ready: find.text('gamma'));
+
+    Future<void> chord(LogicalKeyboardKey key, {bool control = false}) async {
+      if (control) await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(key);
+      if (control) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    await chord(LogicalKeyboardKey.keyA, control: true);
+    expect(find.textContaining('3 selected'), findsOneWidget);
+
+    await chord(LogicalKeyboardKey.escape);
+    expect(find.textContaining('selected'), findsNothing);
+
+    // Inside the search box the chord is the text's, not the library's.
+    await tester.tap(find.byType(EditableText));
+    await tester.pump();
+    await chord(LogicalKeyboardKey.keyA, control: true);
+    expect(find.textContaining('selected'), findsNothing);
+  });
+
   testWidgets('folder chips overflow into the "…" menu when the line is full',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 824);

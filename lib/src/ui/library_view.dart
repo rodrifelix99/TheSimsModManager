@@ -106,6 +106,7 @@ class LibraryView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _LibraryKeys(controller: c),
         Padding(
           padding: const EdgeInsets.fromLTRB(28, 22, 28, 0),
           child: Row(
@@ -1201,6 +1202,70 @@ void _tapMod(AppController c, Mod mod) {
   if (keys.isControlPressed || keys.isMetaPressed) return c.toggleSelected(mod);
   if (c.hasSelection) return c.toggleSelected(mod);
   c.openMod(mod);
+}
+
+/// The library's keyboard: Ctrl+A (Cmd+A on a Mac) ticks every mod the
+/// filters are showing, the same as the select-all button, and Escape
+/// lets the selection go. Asked for by a user who expected the chords a
+/// file manager has taught everyone.
+///
+/// A [HardwareKeyboard] handler rather than [Shortcuts], because a
+/// [Shortcuts] only hears keys while something under it has focus, and in
+/// this library nothing usually does - a click on a card ticks or opens,
+/// it focuses nothing. Typing is left alone: inside the search box Ctrl+A
+/// selects its text, and with a dialog up the keys are the dialog's.
+///
+/// Draws nothing: it sits in the library's column only so the handler is
+/// there exactly as long as the library is.
+class _LibraryKeys extends StatefulWidget {
+  const _LibraryKeys({required this.controller});
+
+  final AppController controller;
+
+  @override
+  State<_LibraryKeys> createState() => _LibraryKeysState();
+}
+
+class _LibraryKeysState extends State<_LibraryKeys> {
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    super.dispose();
+  }
+
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    if (!mounted || ModalRoute.of(context)?.isCurrent == false) return false;
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused != null &&
+        (focused.widget is EditableText ||
+            focused.findAncestorWidgetOfExactType<EditableText>() != null)) {
+      return false;
+    }
+    final c = widget.controller;
+    final keys = HardwareKeyboard.instance;
+    if (event.logicalKey == LogicalKeyboardKey.keyA &&
+        (keys.isControlPressed || keys.isMetaPressed) &&
+        !keys.isAltPressed &&
+        !c.bulkRunning) {
+      c.selectAllVisible();
+      return true;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.escape && c.hasSelection) {
+      c.clearSelection();
+      return true;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 /// What a drag of mods between folders carries: the mod it started on,
