@@ -311,6 +311,9 @@ class LNl extends L {
   String get sortByRecent => 'Recent gewijzigd';
 
   @override
+  String get sortByAdded => 'Recent toegevoegd';
+
+  @override
   String get sortBySize => 'Grootste eerst';
 
   @override

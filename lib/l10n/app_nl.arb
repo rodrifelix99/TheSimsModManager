@@ -78,6 +78,7 @@
   "sortTooltip": "Sorteer",
   "sortByName": "Naam (A–Z)",
   "sortByRecent": "Recent gewijzigd",
+  "sortByAdded": "Recent toegevoegd",
   "sortBySize": "Grootste eerst",
   "sortDisabledLast": "Uitgeschakelde als laatste",
   "libraryRefresh": "Ververs",

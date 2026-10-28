@@ -290,6 +290,9 @@ class LZh extends L {
   String get sortByRecent => '最近修改';
 
   @override
+  String get sortByAdded => '最近添加';
+
+  @override
   String get sortBySize => '从大到小';
 
   @override

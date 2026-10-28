@@ -322,6 +322,9 @@ class LPl extends L {
   String get sortByRecent => 'Ostatnio zmienione';
 
   @override
+  String get sortByAdded => 'Ostatnio dodane';
+
+  @override
   String get sortBySize => 'Najpierw największe';
 
   @override

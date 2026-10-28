@@ -69,6 +69,7 @@
   "sortTooltip": "Сортировка",
   "sortByName": "По названию (А–Я)",
   "sortByRecent": "Недавно изменённые",
+  "sortByAdded": "Недавно добавленные",
   "sortBySize": "Сначала большие",
   "sortDisabledLast": "Выключенные в конце",
   "libraryRefresh": "Обновить",

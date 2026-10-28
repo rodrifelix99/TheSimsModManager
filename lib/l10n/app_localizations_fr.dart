@@ -314,6 +314,9 @@ class LFr extends L {
   String get sortByRecent => 'Modifiés récemment';
 
   @override
+  String get sortByAdded => 'Ajoutés récemment';
+
+  @override
   String get sortBySize => 'Les plus gros d’abord';
 
   @override

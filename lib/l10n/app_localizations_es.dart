@@ -311,6 +311,9 @@ class LEs extends L {
   String get sortByRecent => 'Modificados hace poco';
 
   @override
+  String get sortByAdded => 'Añadidos hace poco';
+
+  @override
   String get sortBySize => 'Los más grandes primero';
 
   @override

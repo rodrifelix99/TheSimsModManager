@@ -311,6 +311,9 @@ class LIt extends L {
   String get sortByRecent => 'Modificate di recente';
 
   @override
+  String get sortByAdded => 'Aggiunte di recente';
+
+  @override
   String get sortBySize => 'Prima le più grandi';
 
   @override

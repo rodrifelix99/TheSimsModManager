@@ -69,6 +69,7 @@
   "sortTooltip": "排序",
   "sortByName": "名称（A–Z）",
   "sortByRecent": "最近修改",
+  "sortByAdded": "最近添加",
   "sortBySize": "从大到小",
   "sortDisabledLast": "已停用的排在最后",
   "libraryRefresh": "刷新",

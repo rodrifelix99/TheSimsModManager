@@ -64,7 +64,7 @@ enum LibraryLayout { grid, list, folders }
 /// The order the mods that got past the filters are drawn in. [name] is
 /// the file name A to Z, which is how the library read before there was
 /// anything to choose.
-enum LibrarySort { name, recent, size }
+enum LibrarySort { name, recent, added, size }
 
 /// A page of the first-run walkthrough, in the order they are asked.
 /// [favorite] is the one that isn't always there: with a single game
@@ -797,6 +797,7 @@ class AppController extends ChangeNotifier {
 
   LibrarySort get sort => switch (settings.librarySort) {
         'recent' => LibrarySort.recent,
+        'added' => LibrarySort.added,
         'size' => LibrarySort.size,
         _ => LibrarySort.name,
       };
@@ -1046,6 +1047,7 @@ class AppController extends ChangeNotifier {
     final ranked = switch (sort) {
       LibrarySort.name => 0,
       LibrarySort.recent => _byNewest(a.modifiedAt, b.modifiedAt),
+      LibrarySort.added => _byNewest(a.addedAt, b.addedAt),
       // A file whose size never got read sorts with the smallest rather
       // than jumping the queue.
       LibrarySort.size => (b.sizeBytes ?? -1).compareTo(a.sizeBytes ?? -1),
@@ -3365,6 +3367,7 @@ class AppController extends ChangeNotifier {
         sizeBytes: mod.sizeBytes,
         category: mod.category,
         modifiedAt: mod.modifiedAt,
+        addedAt: mod.addedAt,
       );
 
   /// Enable/disable for an invented mod: the same state change the real
@@ -4397,6 +4400,7 @@ class AppController extends ChangeNotifier {
       sizeBytes: mod.sizeBytes,
       category: mod.category,
       modifiedAt: mod.modifiedAt,
+      addedAt: mod.addedAt,
     );
     _demoPaths = {..._demoPaths}
       ..remove(enabledPathOf(mod.path))

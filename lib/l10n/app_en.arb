@@ -212,6 +212,7 @@
   "sortTooltip": "Sort",
   "sortByName": "Name (A–Z)",
   "sortByRecent": "Recently changed",
+  "sortByAdded": "Recently added",
   "sortBySize": "Biggest first",
   "sortDisabledLast": "Disabled ones last",
   "libraryRefresh": "Refresh",

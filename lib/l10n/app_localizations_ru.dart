@@ -321,6 +321,9 @@ class LRu extends L {
   String get sortByRecent => 'Недавно изменённые';
 
   @override
+  String get sortByAdded => 'Недавно добавленные';
+
+  @override
   String get sortBySize => 'Сначала большие';
 
   @override

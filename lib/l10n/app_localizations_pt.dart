@@ -313,6 +313,9 @@ class LPt extends L {
   String get sortByRecent => 'Modificados recentemente';
 
   @override
+  String get sortByAdded => 'Adicionados recentemente';
+
+  @override
   String get sortBySize => 'Maiores primeiro';
 
   @override

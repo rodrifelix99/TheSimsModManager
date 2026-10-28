@@ -1539,6 +1539,7 @@ abstract class FolderBasedGameAdapter implements GameAdapter {
       category: categoryForExtension(extension),
       modifiedAt:
           stat.type == FileSystemEntityType.notFound ? null : stat.modified,
+      addedAt: stat.type == FileSystemEntityType.notFound ? null : stat.changed,
     );
   }
 }

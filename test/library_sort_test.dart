@@ -117,6 +117,23 @@ void main() {
           ['alpha.package', 'gamma.package', 'delta.package', 'beta.package']);
     });
 
+    test('by arrival leads with what was copied in last, whatever its date',
+        () async {
+      // A download already in the library, then a 2004 skin copied in
+      // after it: the copy keeps the modification date it was saved with.
+      writeMod('already_here.package', bytes: 10, daysAgo: 1);
+      // Windows reports creation times to the whole second.
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      writeMod('old_skin.package', bytes: 10, daysAgo: 8000);
+      final c = await makeController();
+
+      await c.setSort(LibrarySort.recent);
+      expect(namesOf(c), ['already_here.package', 'old_skin.package']);
+
+      await c.setSort(LibrarySort.added);
+      expect(namesOf(c), ['old_skin.package', 'already_here.package']);
+    });
+
     test('by size is biggest first', () async {
       writeLibrary();
       final c = await makeController();

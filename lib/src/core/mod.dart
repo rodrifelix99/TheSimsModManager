@@ -13,6 +13,7 @@ class Mod {
     this.sizeBytes,
     this.category = 'Package',
     this.modifiedAt,
+    this.addedAt,
   });
 
   /// File name without the `.disabled` marker, so the name stays put
@@ -31,6 +32,16 @@ class Mod {
   final String category;
 
   final DateTime? modifiedAt;
+
+  /// When the file arrived where it is: the creation time on Windows, the
+  /// inode change on Linux and macOS (both reset by a copy). A download
+  /// copied in today keeps the modification date its creator saved it
+  /// with - 2004, for a Sims 1 skin - so [modifiedAt] alone files today's
+  /// downloads among the game's own. Its own sort rather than folded into
+  /// [modifiedAt]'s, because a library that was moved or synced whole
+  /// arrived all at once, and there only the modification date says
+  /// anything.
+  final DateTime? addedAt;
 
   bool get isEnabled => status == ModStatus.enabled;
 }

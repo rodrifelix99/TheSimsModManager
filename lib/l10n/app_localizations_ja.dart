@@ -294,6 +294,9 @@ class LJa extends L {
   String get sortByRecent => '最近変更した順';
 
   @override
+  String get sortByAdded => '最近追加した順';
+
+  @override
   String get sortBySize => 'サイズが大きい順';
 
   @override

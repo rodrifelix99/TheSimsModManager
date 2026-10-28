@@ -311,6 +311,9 @@ class LEl extends L {
   String get sortByRecent => 'Άλλαξαν πρόσφατα';
 
   @override
+  String get sortByAdded => 'Προστέθηκαν πρόσφατα';
+
+  @override
   String get sortBySize => 'Πρώτα τα μεγαλύτερα';
 
   @override

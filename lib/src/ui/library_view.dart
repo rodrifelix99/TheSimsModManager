@@ -619,6 +619,7 @@ class LibraryView extends StatelessWidget {
     String label(LibrarySort sort) => switch (sort) {
           LibrarySort.name => l.sortByName,
           LibrarySort.recent => l.sortByRecent,
+          LibrarySort.added => l.sortByAdded,
           LibrarySort.size => l.sortBySize,
         };
     PopupMenuItem<void> row(String text, bool checked, VoidCallback onTap) =>

@@ -579,6 +579,12 @@ abstract class L {
   /// **'Recently changed'**
   String get sortByRecent;
 
+  /// No description provided for @sortByAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently added'**
+  String get sortByAdded;
+
   /// No description provided for @sortBySize.
   ///
   /// In en, this message translates to:

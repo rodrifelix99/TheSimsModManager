@@ -311,6 +311,9 @@ class LEn extends L {
   String get sortByRecent => 'Recently changed';
 
   @override
+  String get sortByAdded => 'Recently added';
+
+  @override
   String get sortBySize => 'Biggest first';
 
   @override

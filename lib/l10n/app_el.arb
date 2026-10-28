@@ -69,6 +69,7 @@
   "sortTooltip": "Ταξινόμηση",
   "sortByName": "Όνομα (A–Z)",
   "sortByRecent": "Άλλαξαν πρόσφατα",
+  "sortByAdded": "Προστέθηκαν πρόσφατα",
   "sortBySize": "Πρώτα τα μεγαλύτερα",
   "sortDisabledLast": "Τα ανενεργά στο τέλος",
   "libraryRefresh": "Ανανέωση",

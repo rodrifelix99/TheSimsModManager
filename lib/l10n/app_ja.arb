@@ -69,6 +69,7 @@
   "sortTooltip": "並べ替え",
   "sortByName": "名前（A–Z）",
   "sortByRecent": "最近変更した順",
+  "sortByAdded": "最近追加した順",
   "sortBySize": "サイズが大きい順",
   "sortDisabledLast": "無効にしたものを最後に",
   "libraryRefresh": "更新",

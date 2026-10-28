@@ -69,6 +69,7 @@
   "sortTooltip": "Sortieren",
   "sortByName": "Name (A–Z)",
   "sortByRecent": "Zuletzt geändert",
+  "sortByAdded": "Zuletzt hinzugefügt",
   "sortBySize": "Größte zuerst",
   "sortDisabledLast": "Deaktivierte ans Ende",
   "libraryRefresh": "Aktualisieren",

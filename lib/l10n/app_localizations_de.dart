@@ -312,6 +312,9 @@ class LDe extends L {
   String get sortByRecent => 'Zuletzt geändert';
 
   @override
+  String get sortByAdded => 'Zuletzt hinzugefügt';
+
+  @override
   String get sortBySize => 'Größte zuerst';
 
   @override
