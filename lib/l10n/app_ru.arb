@@ -73,6 +73,7 @@
   "sortBySize": "Сначала большие",
   "sortDisabledLast": "Выключенные в конце",
   "showHiddenMods": "Показать скрытые моды ({count})",
+  "exportModList": "Экспортировать список модов…",
   "libraryRefresh": "Обновить",
   "libraryRootFolder": "Папка Mods",
   "selectionTooltip": "Выбрать",

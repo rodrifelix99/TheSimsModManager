@@ -328,6 +328,9 @@ class LFr extends L {
   }
 
   @override
+  String get exportModList => 'Exporter la liste des mods…';
+
+  @override
   String get libraryRefresh => 'Actualiser';
 
   @override

@@ -73,6 +73,7 @@
   "sortBySize": "Les plus gros d’abord",
   "sortDisabledLast": "Les désactivés à la fin",
   "showHiddenMods": "Afficher les mods masqués ({count})",
+  "exportModList": "Exporter la liste des mods…",
   "libraryRefresh": "Actualiser",
   "libraryRootFolder": "Dossier Mods",
   "selectionTooltip": "Sélectionner",

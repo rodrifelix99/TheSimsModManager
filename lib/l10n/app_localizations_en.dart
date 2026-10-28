@@ -325,6 +325,9 @@ class LEn extends L {
   }
 
   @override
+  String get exportModList => 'Export mod list…';
+
+  @override
   String get libraryRefresh => 'Refresh';
 
   @override

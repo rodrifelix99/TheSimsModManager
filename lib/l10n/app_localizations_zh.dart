@@ -304,6 +304,9 @@ class LZh extends L {
   }
 
   @override
+  String get exportModList => '导出 MOD 列表…';
+
+  @override
   String get libraryRefresh => '刷新';
 
   @override

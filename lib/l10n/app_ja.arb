@@ -73,6 +73,7 @@
   "sortBySize": "サイズが大きい順",
   "sortDisabledLast": "無効にしたものを最後に",
   "showHiddenMods": "非表示のMODを表示（{count}）",
+  "exportModList": "MODリストを書き出す…",
   "libraryRefresh": "更新",
   "libraryRootFolder": "Mods フォルダ",
   "selectionTooltip": "選択",

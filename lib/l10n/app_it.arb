@@ -73,6 +73,7 @@
   "sortBySize": "Prima le più grandi",
   "sortDisabledLast": "Le disattivate in fondo",
   "showHiddenMods": "Mostra le mod nascoste ({count})",
+  "exportModList": "Esporta l'elenco delle mod…",
   "libraryRefresh": "Aggiorna",
   "libraryRootFolder": "Cartella Mods",
   "selectionTooltip": "Seleziona",

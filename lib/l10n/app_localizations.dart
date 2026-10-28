@@ -603,6 +603,12 @@ abstract class L {
   /// **'Show hidden mods ({count})'**
   String showHiddenMods(int count);
 
+  /// No description provided for @exportModList.
+  ///
+  /// In en, this message translates to:
+  /// **'Export mod list…'**
+  String get exportModList;
+
   /// No description provided for @libraryRefresh.
   ///
   /// In en, this message translates to:

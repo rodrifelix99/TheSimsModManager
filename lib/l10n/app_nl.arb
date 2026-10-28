@@ -82,6 +82,7 @@
   "sortBySize": "Grootste eerst",
   "sortDisabledLast": "Uitgeschakelde als laatste",
   "showHiddenMods": "Verborgen mods tonen ({count})",
+  "exportModList": "Modlijst exporteren…",
   "libraryRefresh": "Ververs",
   "libraryRootFolder": "Mods-map",
   "selectionTooltip": "Selecteer",

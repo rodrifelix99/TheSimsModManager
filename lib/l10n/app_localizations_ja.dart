@@ -308,6 +308,9 @@ class LJa extends L {
   }
 
   @override
+  String get exportModList => 'MODリストを書き出す…';
+
+  @override
   String get libraryRefresh => '更新';
 
   @override

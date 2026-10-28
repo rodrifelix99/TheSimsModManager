@@ -325,6 +325,9 @@ class LEl extends L {
   }
 
   @override
+  String get exportModList => 'Εξαγωγή λίστας mod…';
+
+  @override
   String get libraryRefresh => 'Ανανέωση';
 
   @override

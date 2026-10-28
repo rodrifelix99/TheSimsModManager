@@ -673,6 +673,13 @@ class LibraryView extends StatelessWidget {
           if (c.hiddenCount > 0 || c.showHidden)
             row(l.showHiddenMods(c.hiddenCount), c.showHidden,
                 () => c.setShowHidden(!c.showHidden)),
+          // Not an order, but a thing done to the whole list, and the
+          // header has no width left for another button in a minimum-size
+          // window once the labels are translated.
+          if (c.mods.isNotEmpty) ...[
+            const PopupMenuDivider(),
+            row(l.exportModList, false, c.exportModList),
+          ],
         ],
         child: HoverBuilder(
           cursor: SystemMouseCursors.click,

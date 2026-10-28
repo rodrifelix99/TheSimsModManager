@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:sims_mod_manager/src/core/game_adapter.dart';
 import 'package:sims_mod_manager/src/core/game_registry.dart';
 import 'package:sims_mod_manager/src/core/hidden_mods.dart';
 import 'package:sims_mod_manager/src/core/mod.dart';
+import 'package:sims_mod_manager/src/core/mod_list_export.dart';
 import 'package:sims_mod_manager/src/core/package_insight.dart';
 import 'package:sims_mod_manager/src/services/settings_store.dart';
 import 'package:sims_mod_manager/src/ui/app_controller.dart';
@@ -205,6 +207,62 @@ void main() {
       expect(parseHiddenMods('[1,2]'), isEmpty);
       expect(parseHiddenMods('{"fake": {"mods": [3, "", "ok"]}}')['fake']!.mods,
           {'ok'});
+    });
+  });
+
+  group('exporting the mod list', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({'soundEffects': false});
+    });
+
+    test('every mod goes in, hidden and disabled ones included', () async {
+      writeMod('cc/Cozy_Sofa.package');
+      writeMod('stock/maxis.package');
+      File(p.join(modsDir.path, 'off.package.disabled'))
+          .writeAsStringSync('x');
+      final out = p.join(modsDir.path, '..',
+          'export_${DateTime.now().microsecondsSinceEpoch}.csv');
+      addTearDown(() {
+        if (File(out).existsSync()) File(out).deleteSync();
+      });
+      String? suggested;
+      final c = await makeController(savePath: (name) {
+        suggested = name;
+        return out;
+      });
+      await c.hideFolder('stock');
+
+      expect(await c.exportModList(), isTrue);
+      expect(suggested, 'Fake Game mods.csv');
+
+      final bytes = File(out).readAsBytesSync();
+      expect(bytes.sublist(0, 3), [0xEF, 0xBB, 0xBF]);
+      final lines = utf8.decode(bytes.sublist(3)).trimRight().split('\r\n');
+      expect(lines.first, modListColumns.join(','));
+      expect(lines, hasLength(4));
+      expect(lines.any((l) => l.contains('Cozy_Sofa.package,cc,Enabled')),
+          isTrue);
+      expect(lines.any((l) => l.contains('off.package,,Disabled')), isTrue);
+      expect(lines.any((l) => l.startsWith('maxis,maxis.package,stock') &&
+          l.endsWith(',Yes')), isTrue);
+    });
+
+    test('cancelling the dialog writes nothing', () async {
+      writeMod('a.package');
+      final c = await makeController(savePath: (_) => null);
+      expect(await c.exportModList(), isFalse);
+    });
+
+    test('cells are quoted when they must be and never run as formulas',
+        () {
+      expect(csvCell('plain'), 'plain');
+      expect(csvCell('a,b'), '"a,b"');
+      expect(csvCell('say "hi"'), '"say ""hi"""');
+      expect(csvCell('line\nbreak'), '"line\nbreak"');
+      expect(csvCell('=HYPERLINK("x")'), '"\'=HYPERLINK(""x"")"');
+      expect(csvCell('+1'), "'+1");
+      expect(csvCell('-cc'), "'-cc");
+      expect(csvCell('@me'), "'@me");
     });
   });
 }

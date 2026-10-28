@@ -73,6 +73,7 @@
   "sortBySize": "从大到小",
   "sortDisabledLast": "已停用的排在最后",
   "showHiddenMods": "显示隐藏的 MOD（{count}）",
+  "exportModList": "导出 MOD 列表…",
   "libraryRefresh": "刷新",
   "libraryRootFolder": "Mods 文件夹",
   "selectionTooltip": "选择",

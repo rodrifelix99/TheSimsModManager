@@ -30,6 +30,7 @@ import '../core/mod_catalog.dart';
 import '../core/mod_folder.dart';
 import '../core/mod_name.dart';
 import '../core/mod_kind.dart';
+import '../core/mod_list_export.dart';
 import '../core/mod_tags.dart';
 import '../core/mod_thumbnails.dart';
 import '../core/package_insight.dart';
@@ -1780,6 +1781,53 @@ class AppController extends ChangeNotifier {
       ..removeAll(moved.keys)
       ..addAll(moved.values);
     await settings.setHiddenModsJson(encodeHiddenMods(_hidden));
+  }
+
+  /// Writes every mod of the game on screen to a spreadsheet the user
+  /// picks the place for - all of them, hidden and filtered-out ones
+  /// included, since this is the list of what is installed rather than of
+  /// what happens to be on screen. Returns whether a file was written.
+  Future<bool> exportModList() async {
+    final root = modsDir;
+    if (root == null || mods.isEmpty) return false;
+    playSound(UiSound.click);
+    final path = await _pickSavePath('${_adapter.game.name} mods.csv');
+    if (path == null) return false;
+    final rows = [
+      for (final mod in mods)
+        ModListRow(
+          name: humanizeModName(mod.name),
+          file: mod.name,
+          folder: folderOf(mod) ?? '',
+          enabled: mod.isEnabled,
+          category: mod.category,
+          sizeBytes: mod.sizeBytes,
+          modified: mod.modifiedAt,
+          added: mod.addedAt,
+          tags: tagsOf(mod),
+          hidden: isHidden(mod),
+        ),
+    ]..sort((a, b) {
+        final byFolder =
+            a.folder.toLowerCase().compareTo(b.folder.toLowerCase());
+        return byFolder != 0
+            ? byFolder
+            : a.file.toLowerCase().compareTo(b.file.toLowerCase());
+      });
+    try {
+      await File(path).writeAsString(modListCsv(rows), flush: true);
+    } on FileSystemException catch (e) {
+      lastError = refusedMessage(e, p.basename(path));
+      playSound(UiSound.error);
+      notifyListeners();
+      return false;
+    }
+    playSound(UiSound.install);
+    // How many, never which: the list itself is the user's and stays on
+    // their disk.
+    analytics.capture(
+        'mod_list_exported', {'game': _adapter.game.id, 'mods': rows.length});
+    return true;
   }
 
   Future<void> _rememberHidden() async {

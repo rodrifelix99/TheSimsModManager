@@ -223,6 +223,7 @@
       }
     }
   },
+  "exportModList": "Export mod list…",
   "libraryRefresh": "Refresh",
   "libraryRootFolder": "Mods folder",
   "selectionTooltip": "Select",

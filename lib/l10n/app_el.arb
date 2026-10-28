@@ -73,6 +73,7 @@
   "sortBySize": "Πρώτα τα μεγαλύτερα",
   "sortDisabledLast": "Τα ανενεργά στο τέλος",
   "showHiddenMods": "Εμφάνιση κρυφών mod ({count})",
+  "exportModList": "Εξαγωγή λίστας mod…",
   "libraryRefresh": "Ανανέωση",
   "libraryRootFolder": "Φάκελος για mod",
   "selectionTooltip": "Επιλογή",
