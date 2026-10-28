@@ -407,7 +407,14 @@ abstract class GameAdapter {
   /// every game stores something different). Empty when the game or its
   /// saves can't be located, and for games without a save reader yet.
   /// Runs off the UI thread and must never throw.
-  Future<List<SaveGame>> listSaveGames() async => const [];
+  ///
+  /// [modsDir] is the mods folder in use, the user's own choice when they
+  /// made one. A game whose saves sit beside its mods looks there first,
+  /// because that folder is the one place the user has *told* us the game
+  /// keeps its things - a Proton prefix or a hand-moved Documents can be
+  /// missed by detection and still be exactly what they picked.
+  Future<List<SaveGame>> listSaveGames({Directory? modsDir}) async =>
+      const [];
 
   /// Whether [listSaveGames] knows how to read anything for this game,
   /// known without going to the disk so the UI can decide whether to
@@ -873,7 +880,8 @@ abstract class FolderBasedGameAdapter implements GameAdapter {
   /// No saves until a subclass knows how to read this game's. Repeated
   /// from the interface for the same reason as [installDestinations].
   @override
-  Future<List<SaveGame>> listSaveGames() async => const [];
+  Future<List<SaveGame>> listSaveGames({Directory? modsDir}) async =>
+      const [];
 
   /// Repeated from the interface for the same reason as above.
   @override

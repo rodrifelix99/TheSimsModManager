@@ -124,7 +124,7 @@ class _FakeAdapter extends FolderBasedGameAdapter {
   /// A save touching every translated saves label: stat tiles, life
   /// stages, skills, personality, relationship flags, photo kinds.
   @override
-  Future<List<SaveGame>> listSaveGames() async => [
+  Future<List<SaveGame>> listSaveGames({Directory? modsDir}) async => [
         SaveGame(
           name: 'Legacy',
           path: dir.path,

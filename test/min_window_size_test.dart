@@ -58,7 +58,7 @@ class _FakeAdapter extends FolderBasedGameAdapter {
   /// A save wide enough to stress every section of the saves screen:
   /// slot cards, the household detail panel, the stats tab.
   @override
-  Future<List<SaveGame>> listSaveGames() async => [
+  Future<List<SaveGame>> listSaveGames({Directory? modsDir}) async => [
         for (var slot = 0; slot < 3; slot++)
           SaveGame(
             name: 'A rather long legacy save name $slot',

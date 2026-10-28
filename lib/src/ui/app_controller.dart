@@ -6548,7 +6548,7 @@ class AppController extends ChangeNotifier {
     notifyListeners();
     List<SaveGame> saves = const [];
     try {
-      saves = await scanned.listSaveGames();
+      saves = await scanned.listSaveGames(modsDir: modsDir);
     } catch (_) {
       // The adapter contract says never throw; a surprise here still
       // must not take the screen down.

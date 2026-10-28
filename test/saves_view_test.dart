@@ -57,7 +57,7 @@ class _FakeAdapter extends FolderBasedGameAdapter {
       const {};
 
   @override
-  Future<List<SaveGame>> listSaveGames() async {
+  Future<List<SaveGame>> listSaveGames({Directory? modsDir}) async {
     saveScans++;
     return saves;
   }
