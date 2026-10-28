@@ -1266,6 +1266,10 @@ class LEl extends L {
   String get noUpdateFound => 'Δεν βρέθηκε ενημέρωση';
 
   @override
+  String get updateCheckFailed =>
+      'Δεν ήταν δυνατή η σύνδεση με το GitHub. Δοκιμάστε ξανά σε λίγο.';
+
+  @override
   String getVersion(String version) {
     return 'Κατεβάστε τη v$version';
   }

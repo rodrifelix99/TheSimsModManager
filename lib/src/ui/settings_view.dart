@@ -563,13 +563,17 @@ class SettingsView extends StatelessWidget {
                         Text(
                           c.availableUpdate != null
                               ? l.updateIsAvailable(c.availableUpdate!.version)
-                              : l.noUpdateFound,
+                              : c.updateCheckFailed
+                                  ? l.updateCheckFailed
+                                  : l.noUpdateFound,
                           style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
                             color: c.availableUpdate != null
                                 ? t.accent
-                                : t.muted,
+                                : c.updateCheckFailed
+                                    ? t.warning
+                                    : t.muted,
                           ),
                         ),
                       ],

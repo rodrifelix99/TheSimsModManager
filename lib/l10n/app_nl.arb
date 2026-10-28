@@ -313,6 +313,7 @@
   "aboutTagline": "Versie {version} · Modbeheer voor {series}",
   "updateIsAvailable": "Versie {version} is beschikbaar",
   "noUpdateFound": "Geen update gevonden",
+  "updateCheckFailed": "Kon GitHub niet bereiken. Probeer het straks nog eens.",
   "getVersion": "Haal v{version}",
   "checkingForUpdates": "Controleren…",
   "checkForUpdates": "Controleer op updates",

@@ -297,6 +297,7 @@
   "aboutTagline": "Версия {version} · Менеджер модов для {series}",
   "updateIsAvailable": "Доступна версия {version}",
   "noUpdateFound": "Обновлений нет",
+  "updateCheckFailed": "Не удалось связаться с GitHub. Попробуй чуть позже.",
   "getVersion": "Скачать v{version}",
   "checkingForUpdates": "Проверяем…",
   "checkForUpdates": "Проверить обновления",

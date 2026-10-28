@@ -1164,6 +1164,9 @@ class LJa extends L {
   String get noUpdateFound => 'アップデートはありません';
 
   @override
+  String get updateCheckFailed => 'GitHubに接続できなかったよ。少し待ってからもう一度試してね。';
+
+  @override
   String getVersion(String version) {
     return 'v$version を入手';
   }

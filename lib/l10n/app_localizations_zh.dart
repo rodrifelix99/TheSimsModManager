@@ -1148,6 +1148,9 @@ class LZh extends L {
   String get noUpdateFound => '没有可用更新';
 
   @override
+  String get updateCheckFailed => '无法连接到 GitHub，请稍后再试。';
+
+  @override
   String getVersion(String version) {
     return '获取 v$version';
   }

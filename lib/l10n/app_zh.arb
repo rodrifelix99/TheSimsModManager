@@ -297,6 +297,7 @@
   "aboutTagline": "版本 {version} · {series} 模组管理器",
   "updateIsAvailable": "{version} 版本已经可以下载了",
   "noUpdateFound": "没有可用更新",
+  "updateCheckFailed": "无法连接到 GitHub，请稍后再试。",
   "getVersion": "获取 v{version}",
   "checkingForUpdates": "检查中…",
   "checkForUpdates": "检查更新",

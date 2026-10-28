@@ -1262,6 +1262,10 @@ class LPt extends L {
   String get noUpdateFound => 'Nenhuma atualização encontrada';
 
   @override
+  String get updateCheckFailed =>
+      'Não deu para acessar o GitHub. Tenta de novo daqui a pouco.';
+
+  @override
   String getVersion(String version) {
     return 'Baixar v$version';
   }

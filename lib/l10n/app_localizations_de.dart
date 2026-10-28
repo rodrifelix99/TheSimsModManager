@@ -1267,6 +1267,10 @@ class LDe extends L {
   String get noUpdateFound => 'Kein Update gefunden';
 
   @override
+  String get updateCheckFailed =>
+      'GitHub war nicht erreichbar. Versuch\'s gleich nochmal.';
+
+  @override
   String getVersion(String version) {
     return 'v$version holen';
   }

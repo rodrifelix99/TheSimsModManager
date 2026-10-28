@@ -1989,6 +1989,12 @@ abstract class L {
   /// **'No update found'**
   String get noUpdateFound;
 
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach GitHub to check. Try again in a bit.'**
+  String get updateCheckFailed;
+
   /// No description provided for @getVersion.
   ///
   /// In en, this message translates to:

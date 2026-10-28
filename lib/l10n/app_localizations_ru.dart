@@ -1303,6 +1303,10 @@ class LRu extends L {
   String get noUpdateFound => 'Обновлений нет';
 
   @override
+  String get updateCheckFailed =>
+      'Не удалось связаться с GitHub. Попробуй чуть позже.';
+
+  @override
   String getVersion(String version) {
     return 'Скачать v$version';
   }

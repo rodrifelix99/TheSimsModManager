@@ -98,6 +98,42 @@ String? assetForThisPlatform(Object? assets, {bool? windowsPortable}) {
   return null;
 }
 
+/// What this platform's download of release [version] is called, by the
+/// naming release.yml publishes under. Only used when the API could not
+/// be asked and there is no `assets` list to pick from.
+String releaseAssetName(String version, {bool? windowsPortable}) {
+  final suffix = Platform.isWindows
+      ? ((windowsPortable ?? isPortableWindowsBuild())
+          ? 'windows-portable.zip'
+          : 'windows-setup.exe')
+      : Platform.isMacOS
+          ? 'macos.dmg'
+          : 'linux-x64.tar.gz';
+  return 'TheSimsModManager-$version-$suffix';
+}
+
+/// The version `github.com/<repo>/releases/latest` redirects to, read off
+/// its `Location` header, or null when [location] is not a release tag.
+String? versionFromLatestRedirect(String? location) {
+  if (location == null) return null;
+  final match =
+      RegExp(r'/releases/tag/v?(\d+\.\d+\.\d+[^/?#]*)$').firstMatch(location);
+  return match?.group(1);
+}
+
+/// Raised by [fetchAvailableUpdate] when neither way of asking GitHub
+/// got an answer, so the caller can say "couldn't check" rather than
+/// "you're up to date" - which is what a failed check used to read as,
+/// and why users reported the button as doing nothing.
+class UpdateCheckException implements Exception {
+  const UpdateCheckException(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => 'UpdateCheckException: $reason';
+}
+
 /// Whether [latest] is a strictly newer `x.y.z` version than [current].
 /// Unparseable versions compare as not-newer, so a malformed tag can
 /// never trigger a bogus update prompt.
@@ -117,10 +153,37 @@ bool isNewerVersion(String current, String latest) {
   return false;
 }
 
-/// Asks the GitHub API for the latest release and returns it when it's
-/// newer than the running [appVersion]; `null` when up to date or when
-/// anything fails (offline, rate-limited, no releases yet).
+/// Asks GitHub for the latest release and returns it when it's newer
+/// than the running [appVersion], `null` when up to date. Throws
+/// [UpdateCheckException] when GitHub could not be asked at all.
+///
+/// The API is tried first because it lists the release's files. It
+/// allows sixty unauthenticated requests an hour per address, and a whole
+/// household, dorm or carrier-grade NAT shares one, so a refusal there
+/// falls back to the plain release page, whose redirect names the newest
+/// tag and is not rate-limited the same way.
 Future<UpdateInfo?> fetchAvailableUpdate() async {
+  final viaApi = await _fetchLatestFromApi();
+  if (viaApi != null) return viaApi.update;
+  final version = await _fetchLatestFromRedirect();
+  if (version == null) {
+    throw const UpdateCheckException('GitHub could not be reached');
+  }
+  if (!isNewerVersion(appVersion, version)) {
+    debugLog('update', 'up to date: running $appVersion, latest is $version');
+    return null;
+  }
+  return UpdateInfo(
+    version: version,
+    url: 'https://github.com/$githubRepo/releases/tag/v$version',
+    assetUrl: 'https://github.com/$githubRepo/releases/download/v$version/'
+        '${releaseAssetName(version)}',
+  );
+}
+
+/// The API's answer, wrapped so "up to date" (a null [update]) and "the
+/// API did not answer" (a null record) stay apart.
+Future<({UpdateInfo? update})?> _fetchLatestFromApi() async {
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
   try {
     final request = await client.getUrl(
@@ -155,18 +218,46 @@ Future<UpdateInfo?> fetchAvailableUpdate() async {
     final version = tag.startsWith('v') ? tag.substring(1) : tag;
     if (!isNewerVersion(appVersion, version)) {
       debugLog('update', 'up to date: running $appVersion, latest is $version');
-      return null;
+      return (update: null);
     }
     final url = json['html_url'];
-    return UpdateInfo(
-      version: version,
-      url: url is String && url.startsWith('https://')
-          ? url
-          : 'https://github.com/$githubRepo/releases/latest',
-      assetUrl: assetForThisPlatform(json['assets']),
+    return (
+      update: UpdateInfo(
+        version: version,
+        url: url is String && url.startsWith('https://')
+            ? url
+            : 'https://github.com/$githubRepo/releases/latest',
+        assetUrl: assetForThisPlatform(json['assets']),
+      )
     );
   } catch (e) {
     debugLog('update', 'check failed: ${e.runtimeType}: $e');
+    return null;
+  } finally {
+    client.close(force: true);
+  }
+}
+
+/// The newest release's version, read off the redirect the release page
+/// answers with rather than out of the API. Null on any failure.
+Future<String?> _fetchLatestFromRedirect() async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+  try {
+    final request = await client
+        .getUrl(Uri.parse('https://github.com/$githubRepo/releases/latest'));
+    request.followRedirects = false;
+    request.headers
+        .set(HttpHeaders.userAgentHeader, 'TheSimsModManager/$appVersion');
+    final response = await request.close().timeout(const Duration(seconds: 15));
+    await response.drain<void>();
+    final version = versionFromLatestRedirect(
+        response.headers.value(HttpHeaders.locationHeader));
+    if (version == null) {
+      debugLog('update', 'release page answered ${response.statusCode}');
+    }
+    return version;
+  } catch (e) {
+    debugLog('update', 'release page failed: ${e.runtimeType}: $e');
     return null;
   } finally {
     client.close(force: true);

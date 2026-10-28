@@ -1306,6 +1306,10 @@ class LPl extends L {
   String get noUpdateFound => 'Brak aktualizacji';
 
   @override
+  String get updateCheckFailed =>
+      'Nie udało się połączyć z GitHubem. Spróbuj za chwilę.';
+
+  @override
   String getVersion(String version) {
     return 'Pobierz v$version';
   }

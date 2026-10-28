@@ -1262,6 +1262,10 @@ class LIt extends L {
   String get noUpdateFound => 'Nessun aggiornamento';
 
   @override
+  String get updateCheckFailed =>
+      'Non riesco a raggiungere GitHub. Riprova tra un po\'.';
+
+  @override
   String getVersion(String version) {
     return 'Scarica la v$version';
   }

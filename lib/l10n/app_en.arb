@@ -749,6 +749,7 @@
     }
   },
   "noUpdateFound": "No update found",
+  "updateCheckFailed": "Couldn't reach GitHub to check. Try again in a bit.",
   "getVersion": "Get v{version}",
   "@getVersion": {
     "placeholders": {

@@ -1266,6 +1266,10 @@ class LFr extends L {
   String get noUpdateFound => 'Aucune mise à jour';
 
   @override
+  String get updateCheckFailed =>
+      'Impossible de joindre GitHub. Réessaie dans un instant.';
+
+  @override
   String getVersion(String version) {
     return 'Obtenir la v$version';
   }

@@ -1257,6 +1257,10 @@ class LEn extends L {
   String get noUpdateFound => 'No update found';
 
   @override
+  String get updateCheckFailed =>
+      'Couldn\'t reach GitHub to check. Try again in a bit.';
+
+  @override
   String getVersion(String version) {
     return 'Get v$version';
   }

@@ -2928,6 +2928,12 @@ class AppController extends ChangeNotifier {
   /// "no update found" instead of staying silent.
   bool updateCheckDone = false;
 
+  /// Whether the last check could not reach GitHub at all. Settings says
+  /// so instead of "no update found": a failure that read as "you're up
+  /// to date" is how two users came to report the button as broken while
+  /// a release they didn't have was out.
+  bool updateCheckFailed = false;
+
   /// Whether the update-found alert sound has played already; a manual
   /// re-check shouldn't re-announce the same release.
   bool _updateAnnounced = false;
@@ -2938,11 +2944,19 @@ class AppController extends ChangeNotifier {
     if (checkingForUpdates) return;
     checkingForUpdates = true;
     notifyListeners();
-    availableUpdate = await _checkUpdates();
+    try {
+      availableUpdate = await _checkUpdates();
+      updateCheckFailed = false;
+    } catch (_) {
+      // A release found by an earlier check is still out there; only the
+      // question failed this time.
+      updateCheckFailed = true;
+    }
     checkingForUpdates = false;
     updateCheckDone = true;
     analytics.capture('update_check_completed', {
       'update_available': availableUpdate != null,
+      'failed': updateCheckFailed,
       if (availableUpdate != null) 'latest_version': availableUpdate!.version,
     });
     if (availableUpdate != null && !_updateAnnounced) {

@@ -297,6 +297,7 @@
   "aboutTagline": "Έκδοση {version} · Διαχειριστής mod για {series}",
   "updateIsAvailable": "Η έκδοση {version} είναι διαθέσιμη",
   "noUpdateFound": "Δεν βρέθηκε ενημέρωση",
+  "updateCheckFailed": "Δεν ήταν δυνατή η σύνδεση με το GitHub. Δοκιμάστε ξανά σε λίγο.",
   "getVersion": "Κατεβάστε τη v{version}",
   "checkingForUpdates": "Γίνεται έλεγχος…",
   "checkForUpdates": "Έλεγχος για ενημερώσεις",

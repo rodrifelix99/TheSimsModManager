@@ -297,6 +297,7 @@
   "aboutTagline": "Version {version} · Mod-Manager für {series}",
   "updateIsAvailable": "Version {version} ist verfügbar",
   "noUpdateFound": "Kein Update gefunden",
+  "updateCheckFailed": "GitHub war nicht erreichbar. Versuch's gleich nochmal.",
   "getVersion": "v{version} holen",
   "checkingForUpdates": "Wird geprüft…",
   "checkForUpdates": "Nach Updates suchen",

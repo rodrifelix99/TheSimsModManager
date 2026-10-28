@@ -1264,6 +1264,10 @@ class LNl extends L {
   String get noUpdateFound => 'Geen update gevonden';
 
   @override
+  String get updateCheckFailed =>
+      'Kon GitHub niet bereiken. Probeer het straks nog eens.';
+
+  @override
   String getVersion(String version) {
     return 'Haal v$version';
   }

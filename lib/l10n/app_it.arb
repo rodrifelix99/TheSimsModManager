@@ -297,6 +297,7 @@
   "aboutTagline": "Versione {version} · Gestore di mod per {series}",
   "updateIsAvailable": "La versione {version} è disponibile",
   "noUpdateFound": "Nessun aggiornamento",
+  "updateCheckFailed": "Non riesco a raggiungere GitHub. Riprova tra un po'.",
   "getVersion": "Scarica la v{version}",
   "checkingForUpdates": "Controllo…",
   "checkForUpdates": "Cerca aggiornamenti",

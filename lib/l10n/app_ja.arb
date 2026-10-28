@@ -297,6 +297,7 @@
   "aboutTagline": "バージョン {version} · {series} の Mod マネージャー",
   "updateIsAvailable": "バージョン {version} が出ています",
   "noUpdateFound": "アップデートはありません",
+  "updateCheckFailed": "GitHubに接続できなかったよ。少し待ってからもう一度試してね。",
   "getVersion": "v{version} を入手",
   "checkingForUpdates": "確認中…",
   "checkForUpdates": "アップデートを確認",

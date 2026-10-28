@@ -1263,6 +1263,10 @@ class LEs extends L {
   String get noUpdateFound => 'No hay actualizaciones';
 
   @override
+  String get updateCheckFailed =>
+      'No se pudo conectar con GitHub. Prueba otra vez en un rato.';
+
+  @override
   String getVersion(String version) {
     return 'Descargar v$version';
   }
