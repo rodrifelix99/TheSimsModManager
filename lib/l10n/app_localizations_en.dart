@@ -320,6 +320,11 @@ class LEn extends L {
   String get sortDisabledLast => 'Disabled ones last';
 
   @override
+  String showHiddenMods(int count) {
+    return 'Show hidden mods ($count)';
+  }
+
+  @override
   String get libraryRefresh => 'Refresh';
 
   @override
@@ -1562,6 +1567,12 @@ class LEn extends L {
   String get selectionTag => 'Tag…';
 
   @override
+  String get selectionHide => 'Hide from the library';
+
+  @override
+  String get selectionUnhide => 'Show in the library again';
+
+  @override
   String folderAlsoReading(String folders) {
     return 'Your game reads $folders as well, so mods in there are in this library too.';
   }
@@ -2323,6 +2334,12 @@ class LEn extends L {
 
   @override
   String get deleteFolder => 'Delete folder';
+
+  @override
+  String get hideFolder => 'Hide folder';
+
+  @override
+  String get unhideFolder => 'Show folder again';
 
   @override
   String triviaTitle(String game) {

@@ -331,6 +331,11 @@ class LPl extends L {
   String get sortDisabledLast => 'Wyłączone na końcu';
 
   @override
+  String showHiddenMods(int count) {
+    return 'Pokaż ukryte mody ($count)';
+  }
+
+  @override
   String get libraryRefresh => 'Odśwież';
 
   @override
@@ -1620,6 +1625,12 @@ class LPl extends L {
   String get selectionTag => 'Otaguj…';
 
   @override
+  String get selectionHide => 'Ukryj w bibliotece';
+
+  @override
+  String get selectionUnhide => 'Pokaż ponownie w bibliotece';
+
+  @override
   String folderAlsoReading(String folders) {
     return 'Twoja gra czyta też $folders, więc mody z tego folderu też są w tej bibliotece.';
   }
@@ -2400,6 +2411,12 @@ class LPl extends L {
 
   @override
   String get deleteFolder => 'Usuń folder';
+
+  @override
+  String get hideFolder => 'Ukryj folder';
+
+  @override
+  String get unhideFolder => 'Pokaż folder ponownie';
 
   @override
   String triviaTitle(String game) {

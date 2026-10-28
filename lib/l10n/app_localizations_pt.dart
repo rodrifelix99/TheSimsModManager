@@ -322,6 +322,11 @@ class LPt extends L {
   String get sortDisabledLast => 'Desativados por último';
 
   @override
+  String showHiddenMods(int count) {
+    return 'Mostrar mods ocultos ($count)';
+  }
+
+  @override
   String get libraryRefresh => 'Atualizar';
 
   @override
@@ -1567,6 +1572,12 @@ class LPt extends L {
   String get selectionTag => 'Etiquetar…';
 
   @override
+  String get selectionHide => 'Ocultar da biblioteca';
+
+  @override
+  String get selectionUnhide => 'Mostrar na biblioteca de novo';
+
+  @override
   String folderAlsoReading(String folders) {
     return 'Seu jogo também lê $folders, então os mods que estão lá também aparecem nesta biblioteca.';
   }
@@ -2329,6 +2340,12 @@ class LPt extends L {
 
   @override
   String get deleteFolder => 'Apagar pasta';
+
+  @override
+  String get hideFolder => 'Ocultar pasta';
+
+  @override
+  String get unhideFolder => 'Mostrar pasta de novo';
 
   @override
   String triviaTitle(String game) {

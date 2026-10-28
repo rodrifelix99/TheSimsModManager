@@ -320,6 +320,11 @@ class LEs extends L {
   String get sortDisabledLast => 'Los desactivados al final';
 
   @override
+  String showHiddenMods(int count) {
+    return 'Mostrar mods ocultos ($count)';
+  }
+
+  @override
   String get libraryRefresh => 'Actualizar';
 
   @override
@@ -1568,6 +1573,12 @@ class LEs extends L {
   String get selectionTag => 'Etiquetar…';
 
   @override
+  String get selectionHide => 'Ocultar de la biblioteca';
+
+  @override
+  String get selectionUnhide => 'Volver a mostrar en la biblioteca';
+
+  @override
   String folderAlsoReading(String folders) {
     return 'Tu juego también lee $folders, así que los mods que haya ahí también están en esta biblioteca.';
   }
@@ -2330,6 +2341,12 @@ class LEs extends L {
 
   @override
   String get deleteFolder => 'Borrar carpeta';
+
+  @override
+  String get hideFolder => 'Ocultar carpeta';
+
+  @override
+  String get unhideFolder => 'Volver a mostrar la carpeta';
 
   @override
   String triviaTitle(String game) {

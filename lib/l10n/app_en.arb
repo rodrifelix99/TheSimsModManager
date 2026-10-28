@@ -215,6 +215,14 @@
   "sortByAdded": "Recently added",
   "sortBySize": "Biggest first",
   "sortDisabledLast": "Disabled ones last",
+  "showHiddenMods": "Show hidden mods ({count})",
+  "@showHiddenMods": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "libraryRefresh": "Refresh",
   "libraryRootFolder": "Mods folder",
   "selectionTooltip": "Select",
@@ -1038,6 +1046,8 @@
     }
   },
   "selectionTag": "Tag…",
+  "selectionHide": "Hide from the library",
+  "selectionUnhide": "Show in the library again",
   "folderAlsoReading": "Your game reads {folders} as well, so mods in there are in this library too.",
   "@folderAlsoReading": {
     "placeholders": {
@@ -1469,6 +1479,8 @@
   },
   "deleteFolderEmpty": "It holds no mods.",
   "deleteFolder": "Delete folder",
+  "hideFolder": "Hide folder",
+  "unhideFolder": "Show folder again",
   "triviaTitle": "Plumbob knows · {game}",
   "@triviaTitle": {
     "placeholders": {

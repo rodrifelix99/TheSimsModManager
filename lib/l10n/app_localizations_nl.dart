@@ -320,6 +320,11 @@ class LNl extends L {
   String get sortDisabledLast => 'Uitgeschakelde als laatste';
 
   @override
+  String showHiddenMods(int count) {
+    return 'Verborgen mods tonen ($count)';
+  }
+
+  @override
   String get libraryRefresh => 'Ververs';
 
   @override
@@ -1569,6 +1574,12 @@ class LNl extends L {
   String get selectionTag => 'Label…';
 
   @override
+  String get selectionHide => 'Verbergen in de bibliotheek';
+
+  @override
+  String get selectionUnhide => 'Weer tonen in de bibliotheek';
+
+  @override
   String folderAlsoReading(String folders) {
     return 'Je spel leest ook $folders, dus mods die daarin zitten staan ook in deze bibliotheek.';
   }
@@ -2331,6 +2342,12 @@ class LNl extends L {
 
   @override
   String get deleteFolder => 'Verwijder de map';
+
+  @override
+  String get hideFolder => 'Map verbergen';
+
+  @override
+  String get unhideFolder => 'Map weer tonen';
 
   @override
   String triviaTitle(String game) {

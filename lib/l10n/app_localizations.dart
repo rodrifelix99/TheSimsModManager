@@ -597,6 +597,12 @@ abstract class L {
   /// **'Disabled ones last'**
   String get sortDisabledLast;
 
+  /// No description provided for @showHiddenMods.
+  ///
+  /// In en, this message translates to:
+  /// **'Show hidden mods ({count})'**
+  String showHiddenMods(int count);
+
   /// No description provided for @libraryRefresh.
   ///
   /// In en, this message translates to:
@@ -2409,6 +2415,18 @@ abstract class L {
   /// **'Tag…'**
   String get selectionTag;
 
+  /// No description provided for @selectionHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide from the library'**
+  String get selectionHide;
+
+  /// No description provided for @selectionUnhide.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in the library again'**
+  String get selectionUnhide;
+
   /// No description provided for @folderAlsoReading.
   ///
   /// In en, this message translates to:
@@ -3656,6 +3674,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Delete folder'**
   String get deleteFolder;
+
+  /// No description provided for @hideFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide folder'**
+  String get hideFolder;
+
+  /// No description provided for @unhideFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Show folder again'**
+  String get unhideFolder;
 
   /// No description provided for @triviaTitle.
   ///

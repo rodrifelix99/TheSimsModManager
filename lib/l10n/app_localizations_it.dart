@@ -320,6 +320,11 @@ class LIt extends L {
   String get sortDisabledLast => 'Le disattivate in fondo';
 
   @override
+  String showHiddenMods(int count) {
+    return 'Mostra le mod nascoste ($count)';
+  }
+
+  @override
   String get libraryRefresh => 'Aggiorna';
 
   @override
@@ -1567,6 +1572,12 @@ class LIt extends L {
   String get selectionTag => 'Tagga…';
 
   @override
+  String get selectionHide => 'Nascondi dalla libreria';
+
+  @override
+  String get selectionUnhide => 'Mostra di nuovo nella libreria';
+
+  @override
   String folderAlsoReading(String folders) {
     return 'Il tuo gioco legge anche $folders, quindi i mod che stanno lì sono in questa libreria pure loro.';
   }
@@ -2329,6 +2340,12 @@ class LIt extends L {
 
   @override
   String get deleteFolder => 'Elimina cartella';
+
+  @override
+  String get hideFolder => 'Nascondi cartella';
+
+  @override
+  String get unhideFolder => 'Mostra di nuovo la cartella';
 
   @override
   String triviaTitle(String game) {

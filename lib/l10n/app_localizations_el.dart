@@ -320,6 +320,11 @@ class LEl extends L {
   String get sortDisabledLast => 'Τα ανενεργά στο τέλος';
 
   @override
+  String showHiddenMods(int count) {
+    return 'Εμφάνιση κρυφών mod ($count)';
+  }
+
+  @override
   String get libraryRefresh => 'Ανανέωση';
 
   @override
@@ -1571,6 +1576,12 @@ class LEl extends L {
   String get selectionTag => 'Ετικέτα…';
 
   @override
+  String get selectionHide => 'Απόκρυψη από τη βιβλιοθήκη';
+
+  @override
+  String get selectionUnhide => 'Εμφάνιση ξανά στη βιβλιοθήκη';
+
+  @override
   String folderAlsoReading(String folders) {
     return 'Το παιχνίδι σου διαβάζει και το $folders, οπότε τα mods που είναι εκεί μέσα είναι κι αυτά στη βιβλιοθήκη.';
   }
@@ -2335,6 +2346,12 @@ class LEl extends L {
 
   @override
   String get deleteFolder => 'Διαγραφή φακέλου';
+
+  @override
+  String get hideFolder => 'Απόκρυψη φακέλου';
+
+  @override
+  String get unhideFolder => 'Εμφάνιση φακέλου ξανά';
 
   @override
   String triviaTitle(String game) {

@@ -650,6 +650,10 @@ class LibraryView extends StatelessWidget {
           ),
         );
 
+    // Lit while the library isn't in the order it opens in, or is showing
+    // what it normally hides, so an unexpected shelf says where it came
+    // from.
+    final lit = c.sort != LibrarySort.name || c.disabledLast || c.showHidden;
     return Tooltip(
       message: l.sortTooltip,
       child: PopupMenuButton<void>(
@@ -664,6 +668,11 @@ class LibraryView extends StatelessWidget {
           const PopupMenuDivider(),
           row(l.sortDisabledLast, c.disabledLast,
               () => c.setDisabledLast(!c.disabledLast)),
+          // Only once something is hidden: before that the row would be a
+          // switch for nothing.
+          if (c.hiddenCount > 0 || c.showHidden)
+            row(l.showHiddenMods(c.hiddenCount), c.showHidden,
+                () => c.setShowHidden(!c.showHidden)),
         ],
         child: HoverBuilder(
           cursor: SystemMouseCursors.click,
@@ -672,26 +681,14 @@ class LibraryView extends StatelessWidget {
             width: 34,
             height: 40,
             decoration: t.skin.decorate(t, SkinSurface.button,
-                state: skinState(
-                    active: c.sort != LibrarySort.name || c.disabledLast,
-                    hovered: hovered)),
+                state: skinState(active: lit, hovered: hovered)),
             child: Icon(
               Icons.sort_rounded,
               size: 18,
-              // Lit while the library isn't in the order it opens in, so
-              // an unexpected order says where it came from.
               color: t.skin.ink(t, SkinSurface.button,
-                  state: skinState(
-                      active: c.sort != LibrarySort.name || c.disabledLast,
-                      hovered: hovered),
-                  secondary: !(hovered ||
-                      c.sort != LibrarySort.name ||
-                      c.disabledLast),
-                  otherwise: hovered ||
-                          c.sort != LibrarySort.name ||
-                          c.disabledLast
-                      ? t.accent
-                      : t.muted),
+                  state: skinState(active: lit, hovered: hovered),
+                  secondary: !(hovered || lit),
+                  otherwise: hovered || lit ? t.accent : t.muted),
             ),
           ),
         ),
@@ -965,7 +962,7 @@ class LibraryView extends StatelessWidget {
     return _stat(
       t,
       l.statTotal,
-      '${c.mods.length}',
+      '${c.shownCount}',
       t.text,
       tooltip: tappable ? l.statTotalTooltipClear : l.statTotalTooltip,
       active: false,
@@ -1060,12 +1057,18 @@ class LibraryView extends StatelessWidget {
             mainAxisSpacing: 16,
           ),
           itemCount: visible.length,
-          itemBuilder: (context, i) =>
-              _GridCard(theme: t, controller: c, mod: visible[i]),
+          itemBuilder: (context, i) => _dimIfHidden(
+              c, visible[i], _GridCard(theme: t, controller: c, mod: visible[i])),
         );
       },
     );
   }
+
+  /// A hidden mod drawn because the user asked to see the hidden ones is
+  /// faded, so it reads as the exception it is. Only asked while they are
+  /// showing: otherwise nothing hidden is on the shelf to fade.
+  Widget _dimIfHidden(AppController c, Mod mod, Widget card) =>
+      c.showHidden && c.isHidden(mod) ? Opacity(opacity: .5, child: card) : card;
 
   Widget _modList(GameTheme t, AppController c, List<Mod> visible) {
     return ListView.separated(
@@ -1073,8 +1076,8 @@ class LibraryView extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(28, 4, 28, 28),
       itemCount: visible.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, i) =>
-          _ListRow(theme: t, controller: c, mod: visible[i]),
+      itemBuilder: (context, i) => _dimIfHidden(
+          c, visible[i], _ListRow(theme: t, controller: c, mod: visible[i])),
     );
   }
 
@@ -1114,11 +1117,68 @@ class LibraryView extends StatelessWidget {
         return Padding(
           padding: EdgeInsets.only(left: _folderIndent(row.depth)),
           child: group == null
-              ? _ListRow(theme: t, controller: c, mod: row.mod!)
+              ? _dimIfHidden(c, row.mod!,
+                  _ListRow(theme: t, controller: c, mod: row.mod!))
               : _FolderHeader(theme: t, controller: c, group: group),
         );
       },
     );
+  }
+}
+
+/// What a right-click on a folder offers: hiding it from the library (or
+/// bringing it back), and deleting it where that is allowed. A menu
+/// rather than straight into the delete dialog, now that there is more
+/// than one thing to do with a folder - and hiding is the one anybody can
+/// reach for, The Sims 1's routed folders included, since nothing on disk
+/// changes.
+Future<void> _folderMenu(BuildContext context, AppController c, GameTheme t,
+    String folder, Offset at) async {
+  final l = L.of(context);
+  final hidden = c.isFolderHidden(folder);
+  final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+  PopupMenuItem<String> item(String value, IconData icon, String text,
+          Color color) =>
+      PopupMenuItem<String>(
+        value: value,
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(text,
+                  style: TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w700, color: color)),
+            ),
+          ],
+        ),
+      );
+  c.playSound(UiSound.open);
+  final picked = await showMenu<String>(
+    context: context,
+    color: t.surface,
+    shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: t.border)),
+    position: RelativeRect.fromRect(
+        at & const Size(1, 1), Offset.zero & overlay.size),
+    items: [
+      hidden
+          ? item('unhide', Icons.visibility_outlined, l.unhideFolder, t.text)
+          : item('hide', Icons.visibility_off_outlined, l.hideFolder, t.text),
+      if (c.canDeleteFolder(folder))
+        item('delete', Icons.delete_outline_rounded, l.deleteFolder,
+            t.warning),
+    ],
+  );
+  if (!context.mounted) return;
+  switch (picked) {
+    case 'hide':
+      await c.hideFolder(folder);
+    case 'unhide':
+      await c.unhideFolder(folder);
+    case 'delete':
+      await _deleteFolder(context, c, t, folder);
   }
 }
 
@@ -1534,6 +1594,14 @@ class _SelectionBar extends StatelessWidget {
                 method: 'selection')),
       _action(t, l.selectionTag, Icons.sell_outlined, t.text,
           () => askAboutTags(context, c, theme: t, mods: c.selectedMods)),
+      // Hiding is answered for the whole selection at once: every ticked
+      // mod already hidden means the button brings them back.
+      if (c.selectedMods.every(c.isHidden))
+        _action(t, l.selectionUnhide, Icons.visibility_outlined, t.text,
+            () => c.unhideMods(c.selectedMods))
+      else
+        _action(t, l.selectionHide, Icons.visibility_off_outlined, t.text,
+            () => c.hideMods(c.selectedMods)),
       _action(t, l.uninstall, Icons.delete_outline_rounded, t.warning,
           () => _confirmRemove(context, t, c, l)),
       _action(t, l.selectionClear, Icons.close_rounded, t.muted,
@@ -1674,9 +1742,10 @@ class _FolderHeader extends StatelessWidget {
         // The same right-click the chips take. Not on the mods folder's
         // own section, which is the library itself rather than a folder
         // anyone could delete.
-        onSecondaryTap: folder != null && c.canDeleteFolder(folder)
-            ? () => _deleteFolder(context, c, t, folder)
-            : null,
+        onSecondaryTapUp: folder == null
+            ? null
+            : (details) =>
+                _folderMenu(context, c, t, folder, details.globalPosition),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: t.skin.decorate(t, SkinSurface.row,
@@ -1906,9 +1975,8 @@ class _FilterChipsState extends State<_FilterChips> {
         // the selection, so the secondary button keeps its usual job.
         builder: (context) => GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onSecondaryTap: c.canDeleteFolder(f)
-              ? () => _deleteFolder(context, c, t, f)
-              : null,
+          onSecondaryTapUp: (details) =>
+              _folderMenu(context, c, t, f, details.globalPosition),
           child: _reorderableFolderChip(t, c, f),
         ),
       ),
@@ -2647,7 +2715,11 @@ class _EmptyLibrary extends StatelessWidget {
     final t = theme;
     final c = controller;
     final l = L.of(context);
-    final filtering = c.isFiltering || !c.settings.showDisabled;
+    // Hidden mods count as a filter here: a shelf emptied by hiding is
+    // not a library with no mods in it.
+    final filtering = c.isFiltering ||
+        !c.settings.showDisabled ||
+        (c.hiddenCount > 0 && !c.showHidden);
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,

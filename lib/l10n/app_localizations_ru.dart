@@ -330,6 +330,11 @@ class LRu extends L {
   String get sortDisabledLast => 'Выключенные в конце';
 
   @override
+  String showHiddenMods(int count) {
+    return 'Показать скрытые моды ($count)';
+  }
+
+  @override
   String get libraryRefresh => 'Обновить';
 
   @override
@@ -1617,6 +1622,12 @@ class LRu extends L {
   String get selectionTag => 'Пометить…';
 
   @override
+  String get selectionHide => 'Скрыть из библиотеки';
+
+  @override
+  String get selectionUnhide => 'Снова показать в библиотеке';
+
+  @override
   String folderAlsoReading(String folders) {
     return 'Твоя игра читает ещё и $folders, так что моды оттуда тоже есть в этой библиотеке.';
   }
@@ -2397,6 +2408,12 @@ class LRu extends L {
 
   @override
   String get deleteFolder => 'Удалить папку';
+
+  @override
+  String get hideFolder => 'Скрыть папку';
+
+  @override
+  String get unhideFolder => 'Снова показать папку';
 
   @override
   String triviaTitle(String game) {

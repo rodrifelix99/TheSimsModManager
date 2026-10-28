@@ -299,6 +299,11 @@ class LZh extends L {
   String get sortDisabledLast => '已停用的排在最后';
 
   @override
+  String showHiddenMods(int count) {
+    return '显示隐藏的 MOD（$count）';
+  }
+
+  @override
   String get libraryRefresh => '刷新';
 
   @override
@@ -1445,6 +1450,12 @@ class LZh extends L {
   String get selectionTag => '打标签…';
 
   @override
+  String get selectionHide => '在库中隐藏';
+
+  @override
+  String get selectionUnhide => '在库中重新显示';
+
+  @override
   String folderAlsoReading(String folders) {
     return '你的游戏也会读取 $folders，所以那里的模组也在这个库里。';
   }
@@ -2142,6 +2153,12 @@ class LZh extends L {
 
   @override
   String get deleteFolder => '删除文件夹';
+
+  @override
+  String get hideFolder => '隐藏文件夹';
+
+  @override
+  String get unhideFolder => '重新显示文件夹';
 
   @override
   String triviaTitle(String game) {

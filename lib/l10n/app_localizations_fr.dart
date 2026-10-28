@@ -323,6 +323,11 @@ class LFr extends L {
   String get sortDisabledLast => 'Les désactivés à la fin';
 
   @override
+  String showHiddenMods(int count) {
+    return 'Afficher les mods masqués ($count)';
+  }
+
+  @override
   String get libraryRefresh => 'Actualiser';
 
   @override
@@ -1571,6 +1576,12 @@ class LFr extends L {
   String get selectionTag => 'Étiqueter…';
 
   @override
+  String get selectionHide => 'Masquer dans la bibliothèque';
+
+  @override
+  String get selectionUnhide => 'Réafficher dans la bibliothèque';
+
+  @override
   String folderAlsoReading(String folders) {
     return 'Ton jeu lit aussi $folders, donc les mods qui s’y trouvent sont dans cette bibliothèque également.';
   }
@@ -2333,6 +2344,12 @@ class LFr extends L {
 
   @override
   String get deleteFolder => 'Supprimer le dossier';
+
+  @override
+  String get hideFolder => 'Masquer le dossier';
+
+  @override
+  String get unhideFolder => 'Réafficher le dossier';
 
   @override
   String triviaTitle(String game) {

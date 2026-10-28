@@ -516,6 +516,11 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
 
+    // A menu first, now that a folder can also be hidden.
+    expect(find.text('Hide folder'), findsOneWidget);
+    await tester.tap(find.text('Delete folder'));
+    await tester.pumpAndSettle();
+
     // It says what it is about to take, because there is no undo.
     expect(find.text('Delete CAS?'), findsOneWidget);
     expect(find.text('1 mod will be deleted'), findsOneWidget);
@@ -532,6 +537,39 @@ void main() {
     expect(Directory(p.join(tempDir.path, 'CAS')).existsSync(), isFalse);
     expect(find.text('skin tone'), findsNothing);
     expect(find.text('CAS  1'), findsNothing);
+  });
+
+  testWidgets('a folder hidden from its right-click menu leaves the shelf',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 824);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({'soundEffects': false});
+    final tempDir = Directory.systemTemp.createTempSync('mod_manager_ui');
+    addTearDown(() => tempDir.deleteSync(recursive: true));
+    File(p.join(tempDir.path, 'root_mod.package')).writeAsStringSync('x');
+    Directory(p.join(tempDir.path, 'Stock')).createSync();
+    File(p.join(tempDir.path, 'Stock', 'maxis_skin.package'))
+        .writeAsStringSync('x');
+
+    final registry = GameRegistry([_FakeAdapter(tempDir)]);
+    final settings = await SettingsStore.load();
+    await _pump(tester, registry, settings, ready: find.text('Stock  1'));
+    expect(find.text('maxis skin'), findsOneWidget);
+
+    final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Stock  1')),
+        buttons: kSecondaryButton);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => tester.tap(find.text('Hide folder')));
+    await untilGone(tester, find.text('maxis skin'));
+
+    // The chip goes with it, and nothing on disk moved.
+    expect(find.text('Stock  1'), findsNothing);
+    expect(find.text('root mod'), findsOneWidget);
+    expect(File(p.join(tempDir.path, 'Stock', 'maxis_skin.package'))
+        .existsSync(), isTrue);
   });
 
   testWidgets('ctrl+A ticks what is showing, and escape lets it go',

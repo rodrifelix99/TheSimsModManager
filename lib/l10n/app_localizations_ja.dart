@@ -303,6 +303,11 @@ class LJa extends L {
   String get sortDisabledLast => '無効にしたものを最後に';
 
   @override
+  String showHiddenMods(int count) {
+    return '非表示のMODを表示（$count）';
+  }
+
+  @override
   String get libraryRefresh => '更新';
 
   @override
@@ -1464,6 +1469,12 @@ class LJa extends L {
   String get selectionTag => 'タグを付ける…';
 
   @override
+  String get selectionHide => 'ライブラリで非表示にする';
+
+  @override
+  String get selectionUnhide => 'ライブラリに再表示する';
+
+  @override
   String folderAlsoReading(String folders) {
     return 'ゲームは $folders も読み込むから、そこに入ってるMODもこのライブラリーに出てくるよ。';
   }
@@ -2167,6 +2178,12 @@ class LJa extends L {
 
   @override
   String get deleteFolder => 'フォルダを削除';
+
+  @override
+  String get hideFolder => 'フォルダーを非表示';
+
+  @override
+  String get unhideFolder => 'フォルダーを再表示';
 
   @override
   String triviaTitle(String game) {

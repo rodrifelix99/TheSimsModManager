@@ -458,6 +458,12 @@ class SettingsStore {
   Future<void> setModTagsJson(String value) =>
       _prefs.setString('modTags', value);
 
+  /// The mods and folders the player has hidden from the library, as JSON:
+  /// game id -> {mods, folders}. See `core/hidden_mods.dart`.
+  String? get hiddenModsJson => _prefs.getString('hiddenMods');
+  Future<void> setHiddenModsJson(String value) =>
+      _prefs.setString('hiddenMods', value);
+
   /// The pictures the player has picked for their own mods, as JSON: game
   /// id -> mod path (relative to that game's mods folder) -> the name of
   /// the copy in the app's thumbnail folder. See `core/mod_thumbnails.dart`.
