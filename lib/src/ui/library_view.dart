@@ -1887,7 +1887,8 @@ class _FilterChipsState extends State<_FilterChips> {
           (label: kind, kind: _FilterKind.kind),
         // The user's own labels are the fourth, and come last because
         // they are the only axis a library can have none of.
-        for (final tag in c.tagCounts.keys) (label: tag, kind: _FilterKind.tag),
+        for (final tag in c.shownTagCounts.keys)
+          (label: tag, kind: _FilterKind.tag),
       ];
 
   @override
@@ -1955,7 +1956,7 @@ class _FilterChipsState extends State<_FilterChips> {
   Widget _tagChip(GameTheme t, AppController c, String tag) => _chip(
         t,
         tag,
-        count: c.tagCount(tag),
+        count: c.shownTagCounts[tag] ?? 0,
         active: tag == c.tagFilter,
         onTap: () => c.setTagFilter(tag),
         icon: Icons.sell_rounded,
@@ -2182,7 +2183,7 @@ class _FilterChipsState extends State<_FilterChips> {
     final count = switch (e.kind) {
       _FilterKind.folder => c.folderCount(e.label),
       _FilterKind.kind => c.kindCount(e.label),
-      _FilterKind.tag => c.tagCount(e.label),
+      _FilterKind.tag => c.shownTagCounts[e.label] ?? 0,
       _FilterKind.category => c.categoryCount(e.label),
     };
     final row = HoverBuilder(

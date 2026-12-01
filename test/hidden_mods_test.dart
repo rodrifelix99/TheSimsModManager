@@ -33,7 +33,7 @@ class _Adapter extends FolderBasedGameAdapter {
       const Game(id: 'fake', name: 'Fake Game', series: 'Test', year: 2024);
 
   @override
-  Set<String> get modFileExtensions => const {'.package'};
+  Set<String> get modFileExtensions => const {'.package', '.ts4script'};
 
   @override
   String get setupHelpKey => 'test adapter';
@@ -99,6 +99,25 @@ void main() {
       expect(c.categoryCount('All'), 2);
       expect(c.folderCount('stock'), 1);
       expect(skinB.existsSync(), isTrue);
+    });
+
+    test('tag and kind chips count what the library shows', () async {
+      writeMod('mine.ts4script');
+      writeMod('theirs.ts4script');
+      final c = await makeController();
+      await c.addTag(c.mods, 'spooky');
+      await c.addTag([named(c, 'theirs.ts4script')], 'old');
+      expect(c.kindCounts, {'Script': 2});
+
+      await c.hideMods([named(c, 'theirs.ts4script')]);
+      expect(c.kindCounts, {'Script': 1});
+      expect(c.shownTagCounts, {'spooky': 1});
+      // Still offered by the tag dialog, which is about every mod.
+      expect(c.tagCounts, {'old': 1, 'spooky': 2});
+
+      c.setShowHidden(true);
+      expect(c.kindCounts, {'Script': 2});
+      expect(c.shownTagCounts, {'old': 1, 'spooky': 2});
     });
 
     test('a hidden folder takes everything below it, chip included',

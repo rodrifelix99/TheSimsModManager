@@ -681,6 +681,16 @@ class AppController extends ChangeNotifier {
   /// how many mods carry each. What the filter row draws its chips from.
   Map<String, int> tagCounts = const {};
 
+  /// The same over the mods the library shows, which is what a chip
+  /// counts. [tagCounts] covers the hidden ones too: the tag dialog
+  /// offers every label in use, and a new one takes its spelling from
+  /// them.
+  Map<String, int> shownTagCounts = const {};
+
+  /// Whether the library is leaving the mod at [path] out, which is what
+  /// keeps the number on a chip the number you get when you press it.
+  bool _isOffShelf(String path) => !showHidden && _hiddenPaths.contains(path);
+
   /// When set, [filteredMods] narrows to the mods carrying this tag.
   /// Null rather than an 'All' sentinel: unlike the file types, there is
   /// no chip standing for every tag at once.
@@ -2183,6 +2193,7 @@ class AppController extends ChangeNotifier {
       if (_tagsByMod.isNotEmpty || tagCounts.isNotEmpty) {
         _tagsByMod = const {};
         tagCounts = const {};
+        shownTagCounts = const {};
         _libraryStamp++;
       }
       tagFilter = null;
@@ -2200,11 +2211,16 @@ class AppController extends ChangeNotifier {
     }
     _tagsByMod = byMod;
     tagCounts = countTags(byMod.values);
+    shownTagCounts = countTags([
+      for (final MapEntry(:key, :value) in byMod.entries)
+        if (!_isOffShelf(key)) value,
+    ]);
     // A tag whose last mod was deleted or moved out of sight leaves with
     // it; a filter still pointing at it would show an empty library and
     // no chip to explain why.
     final filter = tagFilter;
-    if (filter != null && !tagCounts.keys.any((t) => tagKey(t) == tagKey(filter))) {
+    if (filter != null &&
+        !shownTagCounts.keys.any((t) => tagKey(t) == tagKey(filter))) {
       tagFilter = null;
     }
     _libraryStamp++;
@@ -2252,7 +2268,10 @@ class AppController extends ChangeNotifier {
       return;
     }
     _kindsByMod = byMod;
-    kindCounts = countKinds(byMod.values);
+    kindCounts = countKinds([
+      for (final MapEntry(:key, :value) in byMod.entries)
+        if (!_isOffShelf(key)) value,
+    ]);
     // A kind whose last mod was deleted, or that the scan stopped
     // finding, leaves with it: a filter pointing at it would show an
     // empty library and no chip to explain why.
