@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'dart:ui' show Size;
+import 'dart:ui' show Locale, Size;
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/gestures.dart' show kSecondaryButton;
@@ -14,6 +14,7 @@ import 'package:sims_mod_manager/src/core/mod.dart';
 import 'package:sims_mod_manager/src/core/package_insight.dart';
 import 'package:sims_mod_manager/src/services/settings_store.dart';
 import 'package:sims_mod_manager/src/ui/app.dart';
+import 'package:sims_mod_manager/src/ui/l10n.dart';
 import 'package:sims_mod_manager/src/ui/widgets.dart';
 
 import 'until.dart';
@@ -516,6 +517,11 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
 
+    // A menu first, now that a folder can also be hidden.
+    expect(find.text('Hide folder'), findsOneWidget);
+    await tester.tap(find.text('Delete folder'));
+    await tester.pumpAndSettle();
+
     // It says what it is about to take, because there is no undo.
     expect(find.text('Delete CAS?'), findsOneWidget);
     expect(find.text('1 mod will be deleted'), findsOneWidget);
@@ -532,6 +538,75 @@ void main() {
     expect(Directory(p.join(tempDir.path, 'CAS')).existsSync(), isFalse);
     expect(find.text('skin tone'), findsNothing);
     expect(find.text('CAS  1'), findsNothing);
+  });
+
+  testWidgets('a folder hidden from its right-click menu leaves the shelf',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 824);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({'soundEffects': false});
+    final tempDir = Directory.systemTemp.createTempSync('mod_manager_ui');
+    addTearDown(() => tempDir.deleteSync(recursive: true));
+    File(p.join(tempDir.path, 'root_mod.package')).writeAsStringSync('x');
+    Directory(p.join(tempDir.path, 'Stock')).createSync();
+    File(p.join(tempDir.path, 'Stock', 'maxis_skin.package'))
+        .writeAsStringSync('x');
+
+    final registry = GameRegistry([_FakeAdapter(tempDir)]);
+    final settings = await SettingsStore.load();
+    await _pump(tester, registry, settings, ready: find.text('Stock  1'));
+    expect(find.text('maxis skin'), findsOneWidget);
+
+    final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Stock  1')),
+        buttons: kSecondaryButton);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => tester.tap(find.text('Hide folder')));
+    await untilGone(tester, find.text('maxis skin'));
+
+    // The chip goes with it, and nothing on disk moved.
+    expect(find.text('Stock  1'), findsNothing);
+    expect(find.text('root mod'), findsOneWidget);
+    expect(File(p.join(tempDir.path, 'Stock', 'maxis_skin.package'))
+        .existsSync(), isTrue);
+  });
+
+  testWidgets('ctrl+A ticks what is showing, and escape lets it go',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 824);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({'soundEffects': false});
+    final tempDir = Directory.systemTemp.createTempSync('mod_manager_ui');
+    addTearDown(() => tempDir.deleteSync(recursive: true));
+    for (final name in ['alpha', 'beta', 'gamma']) {
+      File(p.join(tempDir.path, '$name.package')).writeAsStringSync('x');
+    }
+
+    final registry = GameRegistry([_FakeAdapter(tempDir)]);
+    final settings = await SettingsStore.load();
+    await _pump(tester, registry, settings, ready: find.text('gamma'));
+
+    Future<void> chord(LogicalKeyboardKey key, {bool control = false}) async {
+      if (control) await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(key);
+      if (control) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    await chord(LogicalKeyboardKey.keyA, control: true);
+    expect(find.textContaining('3 selected'), findsOneWidget);
+
+    await chord(LogicalKeyboardKey.escape);
+    expect(find.textContaining('selected'), findsNothing);
+
+    // Inside the search box the chord is the text's, not the library's.
+    await tester.tap(find.byType(EditableText));
+    await tester.pump();
+    await chord(LogicalKeyboardKey.keyA, control: true);
+    expect(find.textContaining('selected'), findsNothing);
   });
 
   testWidgets('folder chips overflow into the "…" menu when the line is full',
@@ -574,6 +649,40 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('mod 11'), findsOneWidget);
     expect(find.text('mod 0'), findsNothing);
+  });
+
+  // Issue #29: a Sims 3 library in folders showed "All", one folder and
+  // the menu button, so it looked as if there were no categories.
+  testWidgets('a library full of folders still shows what its mods are',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 824);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({'soundEffects': false});
+    final tempDir = Directory.systemTemp.createTempSync('mod_manager_ui');
+    addTearDown(() => tempDir.deleteSync(recursive: true));
+    for (var i = 0; i < 12; i++) {
+      final dir = Directory(p.join(tempDir.path, '_Convert these first $i'))
+        ..createSync();
+      File(p.join(dir.path, 'mod_$i.package')).writeAsStringSync('x');
+    }
+    final adapter = _FakeAdapter(tempDir)
+      ..contents = {
+        'mod_0.package': {'CAS parts': 1},
+      };
+    final settings = await SettingsStore.load();
+    final l = await L.delegate.load(const Locale('en'));
+    final chip = find.text('${l.modKindCas}  1');
+    await _pump(tester, GameRegistry([adapter]), settings, ready: chip);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Hit-testable, because a chip that doesn't fit is in the tree too.
+    expect(chip.hitTestable(), findsOneWidget);
+    expect(find.byTooltip(l.moreFilters).hitTestable(), findsOneWidget);
+    await tester.tap(chip);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('mod 0'), findsOneWidget);
+    expect(find.text('mod 1'), findsNothing);
   });
 
   testWidgets('dragging a folder chip onto another reorders only folders',

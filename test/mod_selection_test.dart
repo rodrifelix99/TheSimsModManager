@@ -11,6 +11,7 @@ import 'package:sims_mod_manager/src/core/game.dart';
 import 'package:sims_mod_manager/src/core/game_adapter.dart';
 import 'package:sims_mod_manager/src/core/game_registry.dart';
 import 'package:sims_mod_manager/src/core/mod.dart';
+import 'package:sims_mod_manager/src/core/removed_mods.dart';
 import 'package:sims_mod_manager/src/core/package_insight.dart';
 import 'package:sims_mod_manager/src/services/analytics.dart';
 import 'package:sims_mod_manager/src/services/settings_store.dart';
@@ -82,9 +83,9 @@ class _Adapter extends FolderBasedGameAdapter {
   }
 
   @override
-  Future<void> removeMod(Mod mod) {
+  Future<void> removeMod(Mod mod, {RemovedModStore? keepIn}) {
     if (failRemove) throw Exception('removal went sideways');
-    return super.removeMod(mod);
+    return super.removeMod(mod, keepIn: keepIn);
   }
 }
 

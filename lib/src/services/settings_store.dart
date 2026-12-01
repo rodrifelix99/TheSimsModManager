@@ -176,6 +176,12 @@ class SettingsStore {
   Future<void> setConfirmDelete(bool value) =>
       _prefs.setBool('confirmDelete', value);
 
+  /// Whether an uninstalled mod is kept for a while instead of deleted.
+  /// Turning it off leaves what is already kept where it is.
+  bool get keepRemovedMods => _prefs.getBool('keepRemovedMods') ?? true;
+  Future<void> setKeepRemovedMods(bool value) =>
+      _prefs.setBool('keepRemovedMods', value);
+
   bool get showDisabled => _prefs.getBool('showDisabled') ?? true;
   Future<void> setShowDisabled(bool value) =>
       _prefs.setBool('showDisabled', value);
@@ -204,8 +210,8 @@ class SettingsStore {
   Future<void> setDisabledLast(bool value) =>
       _prefs.setBool('disabledLast', value);
 
-  /// Library layout: 'grid' cards, 'list' rows, or 'folders' (rows under
-  /// a header per subfolder). Falls back to the boolean this used to be,
+  /// Library layout: 'grid' cards, 'smallGrid' ones, 'list' rows, or
+  /// 'folders' (rows under a header per subfolder). Falls back to the boolean this used to be,
   /// so an install that already picked a side keeps it.
   String get libraryLayout =>
       _prefs.getString('libraryLayout') ??
@@ -457,6 +463,12 @@ class SettingsStore {
   String? get modTagsJson => _prefs.getString('modTags');
   Future<void> setModTagsJson(String value) =>
       _prefs.setString('modTags', value);
+
+  /// The mods and folders the player has hidden from the library, as JSON:
+  /// game id -> {mods, folders}. See `core/hidden_mods.dart`.
+  String? get hiddenModsJson => _prefs.getString('hiddenMods');
+  Future<void> setHiddenModsJson(String value) =>
+      _prefs.setString('hiddenMods', value);
 
   /// The pictures the player has picked for their own mods, as JSON: game
   /// id -> mod path (relative to that game's mods folder) -> the name of

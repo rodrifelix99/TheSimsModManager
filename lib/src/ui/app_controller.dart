@@ -18,6 +18,7 @@ import '../core/folder_access.dart';
 import '../core/game_adapter.dart';
 import '../core/game_pack.dart';
 import '../core/game_registry.dart';
+import '../core/hidden_mods.dart';
 import '../core/pack_requirements.dart';
 import '../core/ignored_conflicts.dart';
 import '../core/mod.dart';
@@ -29,10 +30,12 @@ import '../core/mod_catalog.dart';
 import '../core/mod_folder.dart';
 import '../core/mod_name.dart';
 import '../core/mod_kind.dart';
+import '../core/mod_list_export.dart';
 import '../core/mod_tags.dart';
 import '../core/mod_thumbnails.dart';
 import '../core/package_insight.dart';
 import '../core/placed_mods.dart';
+import '../core/removed_mods.dart';
 import '../core/stock_backup.dart';
 import '../core/save_edit.dart';
 import '../core/save_game.dart';
@@ -55,16 +58,18 @@ enum AppScreen { library, detail, settings, shop, saves, packs, creations }
 /// [all] is both, i.e. no narrowing at all.
 enum ModStateFilter { all, enabled, disabled }
 
-/// How the library draws the mods that got past the filters. [folders]
+/// How the library draws the mods that got past the filters. [smallGrid]
+/// is [grid] with the cards cut down to the picture and the name, for
+/// looking through a lot of them at once. [folders]
 /// is [list] with the rows gathered under the subfolder each one sits
 /// in - the shape of the mods directory, which the folder chips can only
 /// filter by, one at a time.
-enum LibraryLayout { grid, list, folders }
+enum LibraryLayout { grid, smallGrid, list, folders }
 
 /// The order the mods that got past the filters are drawn in. [name] is
 /// the file name A to Z, which is how the library read before there was
 /// anything to choose.
-enum LibrarySort { name, recent, size }
+enum LibrarySort { name, recent, added, size }
 
 /// A page of the first-run walkthrough, in the order they are asked.
 /// [favorite] is the one that isn't always there: with a single game
@@ -241,9 +246,11 @@ class AppController extends ChangeNotifier {
     Future<bool> Function()? checkElevated,
     Future<Reachability> Function(String? mirrorBase)? probeServices,
     List<WhatsNewEntry>? whatsNewTable,
+    Directory? Function(String gameId)? removedModsFolder,
     int artworkBudgetBytes = defaultArtworkBudgetBytes,
   })  : _artworkBudgetBytes = artworkBudgetBytes,
         _whatsNewTable = whatsNewTable ?? whatsNewEntries,
+        _removedModsFolder = removedModsFolder ?? _ownRemovedModsFolder,
         _sfx = sfx ?? Sfx(),
         analytics = analytics ?? Analytics.disabled(),
         _checkElevated = checkElevated ?? isRunningElevated,
@@ -264,6 +271,7 @@ class AppController extends ChangeNotifier {
     // the labels as it is built ([_setMods]), so a refresh that beat the
     // load would draw a library with no tags on it and no chips for them.
     _modTags = parseModTags(settings.modTagsJson);
+    _hidden = parseHiddenMods(settings.hiddenModsJson);
     // Same reason: the pictures are read off these records while the
     // library is being loaded, before the first frame is drawn.
     _modThumbnails = parseModThumbnails(settings.modThumbnailsJson);
@@ -651,6 +659,16 @@ class AppController extends ChangeNotifier {
   /// path relative to the mods folder -> its tags. See `core/mod_tags.dart`.
   Map<String, Map<String, Set<String>>> _modTags = {};
 
+  /// What the player has hidden from the library, by game id. See
+  /// `core/hidden_mods.dart`.
+  Map<String, HiddenEntries> _hidden = {};
+
+  /// Whether the hidden mods are drawn anyway, for the session. Not a
+  /// preference: it is the way to *reach* hidden mods - to bring one
+  /// back, or to look - and a library that opened next week with them
+  /// all showing again would have forgotten what hiding was for.
+  bool showHidden = false;
+
   /// The invented library's tags. In memory only, and a separate bucket
   /// rather than a flag on the records, because these preferences are
   /// shared with the release build - the same bargain the demo library's
@@ -664,6 +682,16 @@ class AppController extends ChangeNotifier {
   /// The tags in use in this library, in the order they are offered, with
   /// how many mods carry each. What the filter row draws its chips from.
   Map<String, int> tagCounts = const {};
+
+  /// The same over the mods the library shows, which is what a chip
+  /// counts. [tagCounts] covers the hidden ones too: the tag dialog
+  /// offers every label in use, and a new one takes its spelling from
+  /// them.
+  Map<String, int> shownTagCounts = const {};
+
+  /// Whether the library is leaving the mod at [path] out, which is what
+  /// keeps the number on a chip the number you get when you press it.
+  bool _isOffShelf(String path) => !showHidden && _hiddenPaths.contains(path);
 
   /// When set, [filteredMods] narrows to the mods carrying this tag.
   /// Null rather than an 'All' sentinel: unlike the file types, there is
@@ -790,6 +818,7 @@ class AppController extends ChangeNotifier {
   }
 
   LibraryLayout get layout => switch (settings.libraryLayout) {
+        'smallGrid' => LibraryLayout.smallGrid,
         'list' => LibraryLayout.list,
         'folders' => LibraryLayout.folders,
         _ => LibraryLayout.grid,
@@ -797,6 +826,7 @@ class AppController extends ChangeNotifier {
 
   LibrarySort get sort => switch (settings.librarySort) {
         'recent' => LibrarySort.recent,
+        'added' => LibrarySort.added,
         'size' => LibrarySort.size,
         _ => LibrarySort.name,
       };
@@ -886,11 +916,28 @@ class AppController extends ChangeNotifier {
     _categoryCounts.clear();
     _enabledCount = 0;
     _totalSizeBytes = 0;
+    _shownCount = 0;
+    _hiddenCount = 0;
+    _hiddenPaths.clear();
     final root = modsDir?.path;
+    final hidden = _hidden[_adapter.game.id];
     for (final mod in value) {
       _byPath[mod.path] = mod;
       final folder = root == null ? null : _resolveFolder(root, mod.path);
       _folderOfPath[mod.path] = folder;
+      // Every count below is of what the library shows, so a hidden mod
+      // is left out of them: the number on a chip has to be the number
+      // you get when you press it. Its size still counts - it is still
+      // on the disk the storage card is about.
+      if (hidden != null && _isHiddenIn(hidden, root, mod.path, folder)) {
+        _hiddenPaths.add(mod.path);
+        _hiddenCount++;
+        if (!showHidden) {
+          _totalSizeBytes += mod.sizeBytes ?? 0;
+          continue;
+        }
+      }
+      _shownCount++;
       if (folder != null) {
         if (root != null && !p.isWithin(root, mod.path)) {
           _externalFolders.add(folder);
@@ -922,6 +969,11 @@ class AppController extends ChangeNotifier {
     // section and a move target all treat them like any other folder that
     // happens to be empty.
     for (final made in _madeFolders) {
+      if (!showHidden &&
+          hidden != null &&
+          hidden.folders.any((f) => folderIsWithin(made, f))) {
+        continue;
+      }
       for (final key in folderAncestry(made)) {
         _folderCounts.putIfAbsent(key, () => 0);
       }
@@ -991,6 +1043,7 @@ class AppController extends ChangeNotifier {
         kindFilter,
         stateFilter.name,
         settings.showDisabled,
+        showHidden,
         sort.name,
         disabledLast,
         query.trim().toLowerCase(),
@@ -1002,7 +1055,7 @@ class AppController extends ChangeNotifier {
         '|${_filterKey(selectedFolders)}'
         '|${settings.folderIncludesSubfolders}|$conflictsOnly'
         '|$advisoriesOnly|$tooDeepOnly|$duplicatesOnly|$tagFilter|$kindFilter'
-        '|$stateFilter'
+        '|$stateFilter|$showHidden'
         '|${settings.showDisabled}|${sort.name}|$disabledLast|$q';
     final cached = _filtered;
     if (cached != null && _filteredKey == key) return cached;
@@ -1013,7 +1066,8 @@ class AppController extends ChangeNotifier {
         !settings.showDisabled && stateFilter != ModStateFilter.disabled;
     final result = [
       for (final mod in mods)
-        if ((selectedCategories.isEmpty ||
+        if ((showHidden || !_hiddenPaths.contains(mod.path)) &&
+            (selectedCategories.isEmpty ||
                 selectedCategories.contains(mod.category)) &&
             (selectedFolders.isEmpty ||
                 selectedFolders.any((f) => _inFolder(folderOf(mod), f))) &&
@@ -1046,6 +1100,7 @@ class AppController extends ChangeNotifier {
     final ranked = switch (sort) {
       LibrarySort.name => 0,
       LibrarySort.recent => _byNewest(a.modifiedAt, b.modifiedAt),
+      LibrarySort.added => _byNewest(a.addedAt, b.addedAt),
       // A file whose size never got read sorts with the smallest rather
       // than jumping the queue.
       LibrarySort.size => (b.sizeBytes ?? -1).compareTo(a.sizeBytes ?? -1),
@@ -1091,7 +1146,7 @@ class AppController extends ChangeNotifier {
       _sortedCategories.length < 2 ? const ['All'] : ['All', ..._sortedCategories];
 
   int categoryCount(String cat) =>
-      cat == 'All' ? mods.length : _categoryCounts[cat] ?? 0;
+      cat == 'All' ? _shownCount : _categoryCounts[cat] ?? 0;
 
   /// Subfolder of the mods directory holding [mod], at whatever depth it
   /// sits, as a '/'-joined path ('cc', 'cc/defaults'); `null` when the
@@ -1355,7 +1410,19 @@ class AppController extends ChangeNotifier {
 
   int get enabledCount => _enabledCount;
 
-  int get disabledCount => _mods.length - _enabledCount;
+  int get disabledCount => _shownCount - _enabledCount;
+
+  /// How many mods the library is showing, which is every mod but the
+  /// hidden ones unless those are being shown too.
+  int get shownCount => _shownCount;
+  int _shownCount = 0;
+
+  /// How many of this game's mods are hidden, shown or not.
+  int get hiddenCount => _hiddenCount;
+  int _hiddenCount = 0;
+
+  /// The paths of the mods [hiddenCount] counts.
+  final Set<String> _hiddenPaths = {};
   int get conflictCount => conflictPaths.length;
   int get totalSizeBytes => _totalSizeBytes;
 
@@ -1593,6 +1660,198 @@ class AppController extends ChangeNotifier {
     playSound(UiSound.back);
     _selected.clear();
     _selectionAnchor = null;
+    notifyListeners();
+  }
+
+  /// Whether the mod at [path], sitting in [folder], is one [hidden]
+  /// names - itself, or any folder above it.
+  bool _isHiddenIn(
+      HiddenEntries hidden, String? root, String path, String? folder) {
+    if (folder != null && hidden.folders.any((f) => folderIsWithin(folder, f))) {
+      return true;
+    }
+    if (hidden.mods.isEmpty || root == null) return false;
+    return hidden.mods.contains(p.relative(enabledPathOf(path), from: root));
+  }
+
+  /// Whether [mod] is hidden from the library, shown or not. Answered
+  /// from a set built once per [_setMods], because a card asks it every
+  /// frame while the hidden ones are showing.
+  bool isHidden(Mod mod) => _hiddenPaths.contains(mod.path);
+
+  /// Whether [folder] itself is one the player hid. A folder inside a
+  /// hidden one is hidden too, but only the one that was picked can be
+  /// brought back on its own.
+  bool isFolderHidden(String folder) =>
+      _hidden[_adapter.game.id]?.folders.contains(folder) ?? false;
+
+  /// Takes [targets] out of the library's sight. Their ticks go with
+  /// them: a selection holding mods nobody can see is a bulk action
+  /// reaching for files the user has stopped looking at.
+  Future<void> hideMods(List<Mod> targets) async {
+    final root = modsDir?.path;
+    if (root == null || targets.isEmpty) return;
+    final entries = _hidden[_adapter.game.id] ??= HiddenEntries();
+    var added = 0;
+    for (final mod in targets) {
+      if (entries.mods.add(p.relative(enabledPathOf(mod.path), from: root))) {
+        added++;
+      }
+      _selected.remove(mod.path);
+    }
+    if (!_selected.contains(_selectionAnchor)) _selectionAnchor = null;
+    if (added == 0) return;
+    playSound(UiSound.toggleOff);
+    analytics.capture('mods_hidden', {'game': _adapter.game.id, 'mods': added});
+    await _rememberHidden();
+  }
+
+  /// Brings [targets] back - and the folders they sit in, when it was a
+  /// hidden folder that was keeping them out of sight, since a mod the
+  /// player asked to see again and still cannot would be a button that
+  /// did nothing.
+  Future<void> unhideMods(List<Mod> targets) async {
+    final root = modsDir?.path;
+    final entries = _hidden[_adapter.game.id];
+    if (root == null || entries == null || targets.isEmpty) return;
+    var restored = 0;
+    for (final mod in targets) {
+      var changed =
+          entries.mods.remove(p.relative(enabledPathOf(mod.path), from: root));
+      final folder = folderOf(mod);
+      if (folder != null) {
+        final before = entries.folders.length;
+        entries.folders.removeWhere((f) => folderIsWithin(folder, f));
+        changed |= entries.folders.length != before;
+      }
+      if (changed) restored++;
+    }
+    if (restored == 0) return;
+    playSound(UiSound.toggleOn);
+    analytics
+        .capture('mods_unhidden', {'game': _adapter.game.id, 'mods': restored});
+    await _rememberHidden();
+  }
+
+  /// Hides a whole folder chip, and everything below it.
+  Future<void> hideFolder(String folder) async {
+    final entries = _hidden[_adapter.game.id] ??= HiddenEntries();
+    if (!entries.folders.add(folder)) return;
+    selectedFolders.removeWhere((f) => folderIsWithin(f, folder));
+    _selected.removeWhere((path) {
+      final at = _folderOfPath[path];
+      return at != null && folderIsWithin(at, folder);
+    });
+    if (!_selected.contains(_selectionAnchor)) _selectionAnchor = null;
+    playSound(UiSound.toggleOff);
+    analytics.capture('folder_hidden',
+        {'game': _adapter.game.id, 'mods': folderCount(folder)});
+    await _rememberHidden();
+  }
+
+  Future<void> unhideFolder(String folder) async {
+    final entries = _hidden[_adapter.game.id];
+    if (entries == null || !entries.folders.remove(folder)) return;
+    playSound(UiSound.toggleOn);
+    analytics.capture('folder_unhidden', {'game': _adapter.game.id});
+    await _rememberHidden();
+  }
+
+  /// Draws the hidden mods anyway, marked as hidden, or puts them away
+  /// again.
+  void setShowHidden(bool value) {
+    if (value == showHidden) return;
+    playSound(value ? UiSound.toggleOn : UiSound.toggleOff);
+    showHidden = value;
+    if (!value) {
+      // Same reason as [hideMods]: no ticks on what just left the screen.
+      _selected.removeWhere(_hiddenPaths.contains);
+      if (!_selected.contains(_selectionAnchor)) _selectionAnchor = null;
+    }
+    _setMods(_mods);
+    notifyListeners();
+  }
+
+  /// Drops an uninstalled mod's record, for the reason [_forgetTags]
+  /// gives: a kept one would hide whatever is installed there next.
+  Future<void> _forgetHidden(Mod mod) async {
+    final record = _recordPathOf(mod);
+    final entries = _hidden[_adapter.game.id];
+    if (record == null || entries == null || !entries.mods.remove(record)) {
+      return;
+    }
+    _hidden.removeWhere((_, entries) => entries.isEmpty);
+    await settings.setHiddenModsJson(encodeHiddenMods(_hidden));
+  }
+
+  /// A hidden mod stays hidden through a move, like its tags.
+  Future<void> _repathHidden(Map<String, String> renamed) async {
+    final entries = _hidden[_adapter.game.id];
+    if (entries == null || entries.mods.isEmpty) return;
+    final moved = {
+      for (final record in entries.mods)
+        if (renamed[record] != null) record: renamed[record]!,
+    };
+    if (moved.isEmpty) return;
+    entries.mods
+      ..removeAll(moved.keys)
+      ..addAll(moved.values);
+    await settings.setHiddenModsJson(encodeHiddenMods(_hidden));
+  }
+
+  /// Writes every mod of the game on screen to a spreadsheet the user
+  /// picks the place for - all of them, hidden and filtered-out ones
+  /// included, since this is the list of what is installed rather than of
+  /// what happens to be on screen. Returns whether a file was written.
+  Future<bool> exportModList() async {
+    final root = modsDir;
+    if (root == null || mods.isEmpty) return false;
+    playSound(UiSound.click);
+    final path = await _pickSavePath('${_adapter.game.name} mods.csv');
+    if (path == null) return false;
+    final rows = [
+      for (final mod in mods)
+        ModListRow(
+          name: humanizeModName(mod.name),
+          file: mod.name,
+          folder: folderOf(mod) ?? '',
+          enabled: mod.isEnabled,
+          category: mod.category,
+          sizeBytes: mod.sizeBytes,
+          modified: mod.modifiedAt,
+          added: mod.addedAt,
+          tags: tagsOf(mod),
+          hidden: isHidden(mod),
+        ),
+    ]..sort((a, b) {
+        final byFolder =
+            a.folder.toLowerCase().compareTo(b.folder.toLowerCase());
+        return byFolder != 0
+            ? byFolder
+            : a.file.toLowerCase().compareTo(b.file.toLowerCase());
+      });
+    try {
+      await File(path).writeAsString(modListCsv(rows), flush: true);
+    } on FileSystemException catch (e) {
+      lastError = refusedMessage(e, p.basename(path));
+      playSound(UiSound.error);
+      notifyListeners();
+      return false;
+    }
+    playSound(UiSound.install);
+    // How many, never which: the list itself is the user's and stays on
+    // their disk.
+    analytics.capture(
+        'mod_list_exported', {'game': _adapter.game.id, 'mods': rows.length});
+    return true;
+  }
+
+  Future<void> _rememberHidden() async {
+    _hidden.removeWhere((_, entries) => entries.isEmpty);
+    await settings.setHiddenModsJson(encodeHiddenMods(_hidden));
+    // Nothing left hidden here, so nothing left to be showing.
+    if (_hidden[_adapter.game.id] == null) showHidden = false;
+    _setMods(_mods);
     notifyListeners();
   }
 
@@ -1937,6 +2196,7 @@ class AppController extends ChangeNotifier {
       if (_tagsByMod.isNotEmpty || tagCounts.isNotEmpty) {
         _tagsByMod = const {};
         tagCounts = const {};
+        shownTagCounts = const {};
         _libraryStamp++;
       }
       tagFilter = null;
@@ -1954,11 +2214,16 @@ class AppController extends ChangeNotifier {
     }
     _tagsByMod = byMod;
     tagCounts = countTags(byMod.values);
+    shownTagCounts = countTags([
+      for (final MapEntry(:key, :value) in byMod.entries)
+        if (!_isOffShelf(key)) value,
+    ]);
     // A tag whose last mod was deleted or moved out of sight leaves with
     // it; a filter still pointing at it would show an empty library and
     // no chip to explain why.
     final filter = tagFilter;
-    if (filter != null && !tagCounts.keys.any((t) => tagKey(t) == tagKey(filter))) {
+    if (filter != null &&
+        !shownTagCounts.keys.any((t) => tagKey(t) == tagKey(filter))) {
       tagFilter = null;
     }
     _libraryStamp++;
@@ -2006,7 +2271,10 @@ class AppController extends ChangeNotifier {
       return;
     }
     _kindsByMod = byMod;
-    kindCounts = countKinds(byMod.values);
+    kindCounts = countKinds([
+      for (final MapEntry(:key, :value) in byMod.entries)
+        if (!_isOffShelf(key)) value,
+    ]);
     // A kind whose last mod was deleted, or that the scan stopped
     // finding, leaves with it: a filter pointing at it would show an
     // empty library and no chip to explain why.
@@ -2928,6 +3196,12 @@ class AppController extends ChangeNotifier {
   /// "no update found" instead of staying silent.
   bool updateCheckDone = false;
 
+  /// Whether the last check could not reach GitHub at all. Settings says
+  /// so instead of "no update found": a failure that read as "you're up
+  /// to date" is how two users came to report the button as broken while
+  /// a release they didn't have was out.
+  bool updateCheckFailed = false;
+
   /// Whether the update-found alert sound has played already; a manual
   /// re-check shouldn't re-announce the same release.
   bool _updateAnnounced = false;
@@ -2938,11 +3212,19 @@ class AppController extends ChangeNotifier {
     if (checkingForUpdates) return;
     checkingForUpdates = true;
     notifyListeners();
-    availableUpdate = await _checkUpdates();
+    try {
+      availableUpdate = await _checkUpdates();
+      updateCheckFailed = false;
+    } catch (_) {
+      // A release found by an earlier check is still out there; only the
+      // question failed this time.
+      updateCheckFailed = true;
+    }
     checkingForUpdates = false;
     updateCheckDone = true;
     analytics.capture('update_check_completed', {
       'update_available': availableUpdate != null,
+      'failed': updateCheckFailed,
       if (availableUpdate != null) 'latest_version': availableUpdate!.version,
     });
     if (availableUpdate != null && !_updateAnnounced) {
@@ -3129,6 +3411,10 @@ class AppController extends ChangeNotifier {
     // walkthrough's second page is waiting to hear.
     scanningGames = false;
     notifyListeners();
+    for (final adapter in registry.adapters) {
+      final folder = _removedModsFolder(adapter.game.id);
+      if (folder != null) await purgeRemovedMods(folder);
+    }
   }
 
   /// Remote flags landing after the first frame. Beyond the repaint: a
@@ -3351,6 +3637,7 @@ class AppController extends ChangeNotifier {
         sizeBytes: mod.sizeBytes,
         category: mod.category,
         modifiedAt: mod.modifiedAt,
+        addedAt: mod.addedAt,
       );
 
   /// Enable/disable for an invented mod: the same state change the real
@@ -3750,7 +4037,7 @@ class AppController extends ChangeNotifier {
     if (isDemoMod(mod)) return _removeDemoMod(mod);
     AppMessage? error;
     try {
-      await _adapter.removeMod(mod);
+      await _adapter.removeMod(mod, keepIn: _keepIn);
       playSound(UiSound.uninstall);
       analytics.capture('mod_removed', {
         'game': _adapter.game.id,
@@ -3773,9 +4060,110 @@ class AppController extends ChangeNotifier {
       await _forgetPlaced(_adapter, modsDir, mod);
       await _forgetIgnored(mod);
       await _forgetTags(mod);
+      await _forgetHidden(mod);
       await _forgetThumbnail(mod);
     }
     await _refreshKeepingError(error);
+  }
+
+  final Directory? Function(String gameId) _removedModsFolder;
+
+  /// Nowhere under test: a test uninstalling a mod must not be able to
+  /// fill, or expire, the real folder of whoever is running it.
+  static Directory? _ownRemovedModsFolder(String gameId) =>
+      Platform.environment.containsKey('FLUTTER_TEST')
+          ? null
+          : removedModsFolder(gameId);
+
+  /// The uninstalled mods of the game on screen. Built per use, because
+  /// the placed records it carries move with every mod put back.
+  RemovedModStore? get _removedMods => _removedModsOf(_adapter, modsDir);
+
+  RemovedModStore? _removedModsOf(GameAdapter adapter, Directory? root) {
+    final folder = _removedModsFolder(adapter.game.id);
+    if (root == null || folder == null) return null;
+    return RemovedModStore(
+        root: folder, modsDir: root, placed: _placedPaths(adapter, root));
+  }
+
+  /// Where an uninstall puts its files, or null to delete them. A batch
+  /// reads it once, before it starts: the sidebar still works while one
+  /// runs, and another game's answer would file the rest under that game.
+  RemovedModStore? get _keepIn =>
+      settings.keepRemovedMods ? _removedMods : null;
+
+  /// Whether an uninstalled mod can be put back, which is what the
+  /// dialogs that ask about uninstalling have to get right.
+  bool get keepsRemovedMods => _keepIn != null;
+
+  /// Whether there is anywhere to look for uninstalled mods. Not the same
+  /// question: turning the setting off leaves what is already kept.
+  bool get canRestoreMods => _removedMods != null;
+
+  Future<List<RemovedMod>> listRemovedMods() async =>
+      await _removedMods?.list() ?? const [];
+
+  /// Puts [entries] back where they were, and answers with what went
+  /// wrong if anything did.
+  Future<AppMessage?> restoreMods(List<RemovedMod> entries) async {
+    final root = modsDir;
+    final adapter = _adapter;
+    if (bulkRunning || root == null || !canRestoreMods || entries.isEmpty) {
+      return null;
+    }
+    final gameId = adapter.game.id;
+    var restored = 0;
+    var failed = 0;
+    AppMessage? failure;
+    await _runBatch(entries, (entry) async {
+      try {
+        final path = await _removedModsOf(adapter, root)!.restore(entry);
+        restored++;
+        if (entry.placed) {
+          await _rememberPlaced(gameId, {
+            ...?_placedMods[gameId],
+            p.relative(enabledPathOf(path), from: root.path),
+          });
+        }
+      } catch (e, stack) {
+        failure ??= _bulkFailure(e, stack, action: 'restore');
+        failed++;
+      }
+    });
+    playSound(failed > 0 ? UiSound.error : UiSound.install);
+    analytics.capture('mods_restored',
+        {'game': gameId, 'mods': restored, 'failed': failed});
+    final error = _batchError(failure, failed, 'bulkRestoreFailed');
+    await _refreshKeepingError(error);
+    return error;
+  }
+
+  /// Deletes [entries] for good.
+  Future<AppMessage?> eraseRemovedMods(List<RemovedMod> entries) async {
+    final store = _removedMods;
+    if (bulkRunning || store == null || entries.isEmpty) return null;
+    final gameId = _adapter.game.id;
+    var erased = 0;
+    var failed = 0;
+    AppMessage? failure;
+    await _runBatch(entries, (entry) async {
+      try {
+        await store.erase(entry);
+        erased++;
+      } catch (e, stack) {
+        failure ??= _bulkFailure(e, stack, action: 'erase');
+        failed++;
+      }
+    });
+    playSound(failed > 0 ? UiSound.error : UiSound.uninstall);
+    analytics.capture('removed_mods_erased', {
+      'game': gameId,
+      'mods': erased,
+      'failed': failed,
+    });
+    await _updateDiskSpace();
+    notifyListeners();
+    return _batchError(failure, failed, 'bulkRemoveFailed');
   }
 
   /// How far the running bulk action has got, as (done, total); null when
@@ -3788,8 +4176,7 @@ class AppController extends ChangeNotifier {
   bool _bulkCancelled = false;
 
   /// Stops the batch after the file it is on. What has already happened
-  /// stays done: these are renames and deletes on the user's disk, and an
-  /// undo is not something the app can honestly offer.
+  /// stays done.
   void cancelBulk() {
     if (bulkRunning) _bulkCancelled = true;
   }
@@ -3820,12 +4207,15 @@ class AppController extends ChangeNotifier {
 
   /// Deletes [folder] and everything inside it - the mods it holds, the
   /// subfolders below it, and the readmes and screenshots that came with
-  /// them. There is no undo, which is why the dialog that calls this
-  /// counts the mods out first.
+  /// them. The mods are kept like any other uninstall's ([_keepIn]) and
+  /// nothing else is, which is why the dialog that calls this says so
+  /// and counts the mods out first.
   Future<void> deleteFolder(String folder) async {
     final root = modsDir;
     if (bulkRunning || root == null || !canDeleteFolder(folder)) return;
     final targets = modsInFolder(folder);
+    final adapter = _adapter;
+    final keepIn = _keepIn;
     var failed = 0;
     AppMessage? failure;
     final removed = <String>{};
@@ -3837,7 +4227,7 @@ class AppController extends ChangeNotifier {
         return;
       }
       try {
-        await _adapter.removeMod(mod);
+        await adapter.removeMod(mod, keepIn: keepIn);
       } catch (e, stack) {
         failure ??= _bulkFailure(e, stack, action: 'remove');
         failed++;
@@ -3850,6 +4240,7 @@ class AppController extends ChangeNotifier {
         await _forgetPlaced(_adapter, modsDir, mod);
         await _forgetIgnored(mod);
         await _forgetTags(mod);
+        await _forgetHidden(mod);
         await _forgetThumbnail(mod);
       } catch (e, stack) {
         analytics.captureException(e, stack, mechanism: 'deleteFolderRecords');
@@ -4096,6 +4487,8 @@ class AppController extends ChangeNotifier {
     if (bulkRunning) return;
     final targets = selectedMods;
     if (targets.isEmpty) return;
+    final adapter = _adapter;
+    final keepIn = _keepIn;
     var failed = 0;
     var bytes = 0;
     AppMessage? failure;
@@ -4109,7 +4502,7 @@ class AppController extends ChangeNotifier {
         return;
       }
       try {
-        await _adapter.removeMod(mod);
+        await adapter.removeMod(mod, keepIn: keepIn);
       } catch (e, stack) {
         failure ??= _bulkFailure(e, stack, action: 'remove');
         failed++;
@@ -4127,6 +4520,7 @@ class AppController extends ChangeNotifier {
         await _forgetPlaced(_adapter, modsDir, mod);
         await _forgetIgnored(mod);
         await _forgetTags(mod);
+        await _forgetHidden(mod);
         await _forgetThumbnail(mod);
       } catch (e, stack) {
         analytics.captureException(e, stack, mechanism: 'removeSelectedRecords');
@@ -4383,6 +4777,7 @@ class AppController extends ChangeNotifier {
       sizeBytes: mod.sizeBytes,
       category: mod.category,
       modifiedAt: mod.modifiedAt,
+      addedAt: mod.addedAt,
     );
     _demoPaths = {..._demoPaths}
       ..remove(enabledPathOf(mod.path))
@@ -4443,6 +4838,7 @@ class AppController extends ChangeNotifier {
     await _repathShopInstalls(renamed);
     await _repathIgnored(renamed);
     await _repathTags(renamed);
+    await _repathHidden(renamed);
     await _repathThumbnails(renamed);
   }
 
@@ -6534,7 +6930,7 @@ class AppController extends ChangeNotifier {
     notifyListeners();
     List<SaveGame> saves = const [];
     try {
-      saves = await scanned.listSaveGames();
+      saves = await scanned.listSaveGames(modsDir: modsDir);
     } catch (_) {
       // The adapter contract says never throw; a surprise here still
       // must not take the screen down.

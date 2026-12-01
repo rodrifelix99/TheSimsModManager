@@ -297,6 +297,9 @@ class LDe extends L {
   String get viewGrid => 'Raster';
 
   @override
+  String get viewSmallGrid => 'Kleine Karten';
+
+  @override
   String get viewList => 'Liste';
 
   @override
@@ -312,10 +315,24 @@ class LDe extends L {
   String get sortByRecent => 'Zuletzt geändert';
 
   @override
+  String get sortByAdded => 'Zuletzt hinzugefügt';
+
+  @override
   String get sortBySize => 'Größte zuerst';
 
   @override
   String get sortDisabledLast => 'Deaktivierte ans Ende';
+
+  @override
+  String showHiddenMods(int count) {
+    return 'Versteckte Mods zeigen ($count)';
+  }
+
+  @override
+  String get exportModList => 'Mod-Liste exportieren…';
+
+  @override
+  String get moreFilters => 'Mehr Filter';
 
   @override
   String get libraryRefresh => 'Aktualisieren';
@@ -644,6 +661,90 @@ class LDe extends L {
   @override
   String uninstallConfirmBody(String path) {
     return 'Die Datei wird von der Festplatte gelöscht:\n$path';
+  }
+
+  @override
+  String uninstallConfirmBodyKept(String path) {
+    return 'Du kannst sie 30 Tage lang unter „Zuletzt deinstalliert“ zurückholen:\n$path';
+  }
+
+  @override
+  String selectionDeleteBodyKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Du kannst alle $count 30 Tage lang unter „Zuletzt deinstalliert“ zurückholen.',
+      one:
+          'Du kannst sie 30 Tage lang unter „Zuletzt deinstalliert“ zurückholen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteFolderBodyKept =>
+      'Der Ordner verschwindet samt Unterordnern. Seine Mods kannst du 30 Tage lang unter „Zuletzt deinstalliert“ zurückholen, alles andere darin ist endgültig weg.';
+
+  @override
+  String get prefKeepRemovedTitle => 'Deinstallierte Mods 30 Tage aufheben';
+
+  @override
+  String get prefKeepRemovedDesc =>
+      'Damit du sie zurückholen kannst. Ausgeschaltet werden sie sofort gelöscht, und der Platz ist gleich frei';
+
+  @override
+  String sectionRemovedMods(String game) {
+    return 'ZULETZT DEINSTALLIERT · $game';
+  }
+
+  @override
+  String get removedModsTitle => 'Zuletzt deinstalliert';
+
+  @override
+  String get removedModsMenu => 'Zuletzt deinstalliert…';
+
+  @override
+  String get removedModsDesc =>
+      'Doch anders überlegt? Deinstallierte Mods bleiben hier 30 Tage';
+
+  @override
+  String get removedModsShow => 'Anzeigen';
+
+  @override
+  String get removedModsEmpty =>
+      'Gerade ist hier nichts. Deinstallierte Mods warten hier 30 Tage, falls du sie zurückhaben willst.';
+
+  @override
+  String get removedModsRestore => 'Zurückholen';
+
+  @override
+  String get removedModsRestoreAll => 'Alle zurückholen';
+
+  @override
+  String get removedModsErase => 'Alle endgültig löschen';
+
+  @override
+  String removedModsEraseConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Alle $count Mods endgültig löschen? Das lässt sich nicht rückgängig machen.',
+      one:
+          'Diese Mod endgültig löschen? Das lässt sich nicht rückgängig machen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String errorBulkRestoreFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mods konnten nicht zurückgeholt werden',
+      one: '1 Mod konnte nicht zurückgeholt werden',
+    );
+    return '$_temp0 - vielleicht gibt es schon eine Datei mit dem Namen, oder der Ordner ist schreibgeschützt.';
   }
 
   @override
@@ -1267,6 +1368,10 @@ class LDe extends L {
   String get noUpdateFound => 'Kein Update gefunden';
 
   @override
+  String get updateCheckFailed =>
+      'GitHub war nicht erreichbar. Versuch\'s gleich nochmal.';
+
+  @override
   String getVersion(String version) {
     return 'v$version holen';
   }
@@ -1563,6 +1668,12 @@ class LDe extends L {
 
   @override
   String get selectionTag => 'Taggen…';
+
+  @override
+  String get selectionHide => 'In der Bibliothek verstecken';
+
+  @override
+  String get selectionUnhide => 'Wieder in der Bibliothek zeigen';
 
   @override
   String folderAlsoReading(String folders) {
@@ -2327,6 +2438,12 @@ class LDe extends L {
 
   @override
   String get deleteFolder => 'Ordner löschen';
+
+  @override
+  String get hideFolder => 'Ordner verstecken';
+
+  @override
+  String get unhideFolder => 'Ordner wieder zeigen';
 
   @override
   String triviaTitle(String game) {

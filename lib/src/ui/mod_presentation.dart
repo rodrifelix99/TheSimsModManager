@@ -72,7 +72,11 @@ String modSubtitle(L l, AppController c, Mod mod) {
 /// locale's date symbols (widget tests, which don't run main()).
 String modDate(Mod mod) {
   final d = mod.modifiedAt;
-  if (d == null) return '';
+  return d == null ? '' : shortDate(d);
+}
+
+/// [d] the way [modDate] writes one.
+String shortDate(DateTime d) {
   try {
     return DateFormat.yMMMd().format(d);
   } catch (_) {

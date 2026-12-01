@@ -275,6 +275,9 @@ class LZh extends L {
   String get viewGrid => '网格';
 
   @override
+  String get viewSmallGrid => '小卡片';
+
+  @override
   String get viewList => '列表';
 
   @override
@@ -290,10 +293,24 @@ class LZh extends L {
   String get sortByRecent => '最近修改';
 
   @override
+  String get sortByAdded => '最近添加';
+
+  @override
   String get sortBySize => '从大到小';
 
   @override
   String get sortDisabledLast => '已停用的排在最后';
+
+  @override
+  String showHiddenMods(int count) {
+    return '显示隐藏的 MOD（$count）';
+  }
+
+  @override
+  String get exportModList => '导出 MOD 列表…';
+
+  @override
+  String get moreFilters => '更多筛选';
 
   @override
   String get libraryRefresh => '刷新';
@@ -599,6 +616,80 @@ class LZh extends L {
   @override
   String uninstallConfirmBody(String path) {
     return '这个文件将从磁盘上删除：\n$path';
+  }
+
+  @override
+  String uninstallConfirmBodyKept(String path) {
+    return '接下来 30 天内，你都可以在“最近卸载”里找回它：\n$path';
+  }
+
+  @override
+  String selectionDeleteBodyKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '接下来 30 天内，你都可以在“最近卸载”里找回这 $count 个 MOD。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteFolderBodyKept =>
+      '这个文件夹会连同子文件夹一起消失。里面的 MOD 30 天内都能在“最近卸载”里找回，但其他文件就彻底没了。';
+
+  @override
+  String get prefKeepRemovedTitle => '卸载的 MOD 保留 30 天';
+
+  @override
+  String get prefKeepRemovedDesc => '方便你以后找回。关掉之后会立刻删除，马上腾出空间';
+
+  @override
+  String sectionRemovedMods(String game) {
+    return '最近卸载 · $game';
+  }
+
+  @override
+  String get removedModsTitle => '最近卸载';
+
+  @override
+  String get removedModsMenu => '最近卸载…';
+
+  @override
+  String get removedModsDesc => '改主意了？卸载的 MOD 会在这里保留 30 天';
+
+  @override
+  String get removedModsShow => '查看';
+
+  @override
+  String get removedModsEmpty => '这里暂时什么都没有。你卸载的 MOD 会在这里保留 30 天，想找回随时可以。';
+
+  @override
+  String get removedModsRestore => '找回';
+
+  @override
+  String get removedModsRestoreAll => '全部找回';
+
+  @override
+  String get removedModsErase => '全部彻底删除';
+
+  @override
+  String removedModsEraseConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '要彻底删除这 $count 个 MOD 吗？无法撤销。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String errorBulkRestoreFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '有 $count 个 MOD 没能找回，可能已经有同名文件，或者文件夹是只读的。',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1148,6 +1239,9 @@ class LZh extends L {
   String get noUpdateFound => '没有可用更新';
 
   @override
+  String get updateCheckFailed => '无法连接到 GitHub，请稍后再试。';
+
+  @override
   String getVersion(String version) {
     return '获取 v$version';
   }
@@ -1437,6 +1531,12 @@ class LZh extends L {
 
   @override
   String get selectionTag => '打标签…';
+
+  @override
+  String get selectionHide => '在库中隐藏';
+
+  @override
+  String get selectionUnhide => '在库中重新显示';
 
   @override
   String folderAlsoReading(String folders) {
@@ -2136,6 +2236,12 @@ class LZh extends L {
 
   @override
   String get deleteFolder => '删除文件夹';
+
+  @override
+  String get hideFolder => '隐藏文件夹';
+
+  @override
+  String get unhideFolder => '重新显示文件夹';
 
   @override
   String triviaTitle(String game) {

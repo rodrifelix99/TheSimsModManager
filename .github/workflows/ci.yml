@@ -7,7 +7,7 @@ on:
 
 jobs:
   test:
-    name: Analyze & test (${{ matrix.os }})
+    name: Analyze & test (${{ matrix.os }}, ${{ matrix.flutter }} Flutter)
     # Windows is where most users are, and where the path rules, the
     # drive-letter folder guessing and the shelled-out tools behave
     # differently enough to be worth a runner of their own.
@@ -15,15 +15,35 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        # The Flutter a release is built with, and the newest one. Testing
+        # only the newest let a dependency the release could not resolve
+        # through every check, for the tag to find.
+        flutter: [release, newest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+      # Read out of release.yml, so the two cannot drift apart.
+      - name: Pick the Flutter version
+        id: flutter
+        shell: bash
+        run: |
+          version=any
+          if [ "${{ matrix.flutter }}" = release ]; then
+            version=$(sed -n 's/^  FLUTTER_VERSION: "\([0-9.]*\)".*/\1/p' .github/workflows/release.yml)
+            test -n "$version"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ steps.flutter.outputs.version }}
           channel: stable
           cache: true
       - run: flutter pub get
+      # Only on the release's. From 3.47 Flutter deprecates its own
+      # material.dart for a package the pinned one is too old for, so no
+      # code can pass on both until release.yml's pin moves.
       - run: flutter analyze
+        if: matrix.flutter == 'release'
       - run: flutter test
 
   # The runners under windows/, macos/ and linux/ are hand-edited C++, Swift

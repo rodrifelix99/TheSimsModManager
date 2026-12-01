@@ -137,13 +137,18 @@ Future<List<Directory>> winePrefixDocumentsDirs(String home) async {
 }
 
 
-/// Runs a save [scan] over the first of [roots] whose [subfolder] exists,
-/// inside an isolate - a late-game save decompresses to tens of MB and
-/// the UI thread has no business waiting on that. Every adapter's
-/// `listSaveGames` funnels through here so the "first folder that has
-/// saves wins, never throw" rule lives once. [scan] must be a top-level
-/// function or a closure over plain values: it crosses the isolate
-/// boundary.
+/// Runs a save [scan] over [roots] in order, inside an isolate - a
+/// late-game save decompresses to tens of MB and the UI thread has no
+/// business waiting on that - and returns the first folder's saves that
+/// has any. Every adapter's `listSaveGames` funnels through here so the
+/// "first folder that has saves wins, never throw" rule lives once.
+///
+/// A folder whose [subfolder] exists but holds nothing is passed over
+/// rather than answered with: a game folder the game only ever opened
+/// once (or one an installer left behind in native Documents) has an
+/// empty `saves` beside it, and taking that as the answer hid a real one
+/// in the next prefix along. [scan] must be a top-level function or a
+/// closure over plain values: it crosses the isolate boundary.
 Future<List<SaveGame>> scanSavesIn(
   Future<List<Directory>> Function() roots,
   String subfolder,
@@ -155,7 +160,12 @@ Future<List<SaveGame>> scanSavesIn(
           subfolder.isEmpty ? dir : Directory(p.join(dir.path, subfolder));
       if (!await target.exists()) continue;
       final path = target.path;
-      return await Isolate.run(() => scan(path));
+      try {
+        final saves = await Isolate.run(() => scan(path));
+        if (saves.isNotEmpty) return saves;
+      } catch (_) {
+        // One unreadable folder costs its own saves, not the next one's.
+      }
     }
   } catch (_) {
     // A save folder that can't be read means no saves to show, not an
@@ -382,6 +392,42 @@ abstract class DocumentsSimsAdapter extends FolderBasedGameAdapter {
     return [for (final entry in indexed) entry.value];
   }
 
+  /// [gameDataFolders], led by the one [modsDir] sits in when the mods
+  /// folder is where this game puts it (`<game folder>/Mods` and so on).
+  /// That is the folder the user pointed us at, so it beats whatever
+  /// detection would have ranked first - and it is the only way to reach
+  /// a game folder detection never found at all, which is how a Linux
+  /// player whose library worked fine got an empty Saves screen.
+  Future<List<Directory>> gameDataFoldersNear(Directory? modsDir) async {
+    final found = await gameDataFolders();
+    final owner = gameFolderOf(modsDir);
+    if (owner == null || !await owner.exists()) return found;
+    final key = p.canonicalize(owner.path);
+    return [
+      owner,
+      for (final dir in found)
+        if (p.canonicalize(dir.path) != key) dir,
+    ];
+  }
+
+  /// The game folder [modsDir] is the mods folder of, by stripping
+  /// [modsSegments] off its end, or null when it doesn't end in them.
+  /// Compared case-insensitively: a Proton prefix is a Linux folder
+  /// holding a Windows game, and either side may have spelled `Mods`.
+  Directory? gameFolderOf(Directory? modsDir) {
+    if (modsDir == null) return null;
+    final parts = p.split(p.normalize(modsDir.path));
+    final n = modsSegments.length;
+    if (parts.length <= n) return null;
+    for (var i = 0; i < n; i++) {
+      if (parts[parts.length - n + i].toLowerCase() !=
+          modsSegments[i].toLowerCase()) {
+        return null;
+      }
+    }
+    return Directory(p.joinAll(parts.sublist(0, parts.length - n)));
+  }
+
   /// Game folders whose name gave nothing away, found by [holdsGameData].
   /// Looks one level under each known vendor folder and one level under
   /// Documents itself, which is where a hand-moved folder and an unknown
@@ -554,8 +600,8 @@ class Sims4Adapter extends DocumentsSimsAdapter {
   }
 
   @override
-  Future<List<SaveGame>> listSaveGames() =>
-      scanSavesIn(gameDataFolders, 'saves', scanSims4Saves);
+  Future<List<SaveGame>> listSaveGames({Directory? modsDir}) => scanSavesIn(
+      () => gameDataFoldersNear(modsDir), 'saves', scanSims4Saves);
 
   @override
   Set<SaveEditField> get editableSaveFields =>
@@ -929,8 +975,10 @@ class Sims3Adapter extends DocumentsSimsAdapter {
       deleteCreationFiles(creation);
 
   @override
-  Future<List<SaveGame>> listSaveGames() => scanSavesIn(gameDataFolders,
-      'Saves', (path) => scanSims3Saves(path, extension: '.sims3'));
+  Future<List<SaveGame>> listSaveGames({Directory? modsDir}) => scanSavesIn(
+      () => gameDataFoldersNear(modsDir),
+      'Saves',
+      (path) => scanSims3Saves(path, extension: '.sims3'));
 
   /// Every expansion and stuff pack, read out of the registry the game
   /// registers itself in. Off the UI thread: each pack's icon comes out
@@ -1059,8 +1107,8 @@ class Sims2Adapter extends DocumentsSimsAdapter {
   String get setupHelpKey => 'sims2';
 
   @override
-  Future<List<SaveGame>> listSaveGames() =>
-      scanSavesIn(gameDataFolders, 'Neighborhoods', scanSims2Saves);
+  Future<List<SaveGame>> listSaveGames({Directory? modsDir}) => scanSavesIn(
+      () => gameDataFoldersNear(modsDir), 'Neighborhoods', scanSims2Saves);
 
   @override
   Set<SaveEditField> get editableSaveFields =>
@@ -1474,7 +1522,7 @@ class SimsMedievalAdapter extends InstallFolderSimsAdapter {
   }
 
   @override
-  Future<List<SaveGame>> listSaveGames() => scanSavesIn(
+  Future<List<SaveGame>> listSaveGames({Directory? modsDir}) => scanSavesIn(
       _saveDataFolders, 'Saves', (path) => scanSims3Saves(path, extension: '.tsm'));
 
   /// No packs screen. This game had exactly one add-on ever, Pirates &
@@ -1564,7 +1612,7 @@ class Sims1Adapter extends InstallFolderSimsAdapter {
   }
 
   @override
-  Future<List<SaveGame>> listSaveGames() =>
+  Future<List<SaveGame>> listSaveGames({Directory? modsDir}) =>
       scanSavesIn(installCandidates, '', scanSims1Saves);
 
   @override

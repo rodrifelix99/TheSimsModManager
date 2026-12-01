@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -16,6 +17,7 @@ import 'install_destination_dialog.dart';
 import 'l10n.dart';
 import 'mod_presentation.dart';
 import 'move_folder_dialog.dart';
+import 'removed_mods_dialog.dart';
 import 'tag_dialog.dart';
 import 'scan_backdrop.dart';
 import 'widgets.dart';
@@ -158,7 +160,7 @@ class LibraryView extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 14),
-              _sortButton(t, c, l),
+              _sortButton(context, t, c, l),
               const SizedBox(width: 6),
               _viewToggle(t, c, l),
               const SizedBox(width: 6),
@@ -215,13 +217,18 @@ class LibraryView extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: visible.isEmpty
-              ? _EmptyLibrary(theme: t, controller: c)
-              : switch (c.layout) {
-                  LibraryLayout.grid => _modGrid(t, c, visible),
-                  LibraryLayout.list => _modList(t, c, visible),
-                  LibraryLayout.folders => _modFolders(t, c),
-                },
+          child: _LibraryKeys(
+            controller: c,
+            builder: (scroll) => visible.isEmpty
+                ? _EmptyLibrary(theme: t, controller: c)
+                : switch (c.layout) {
+                    LibraryLayout.grid => _modGrid(t, c, visible, scroll),
+                    LibraryLayout.smallGrid =>
+                      _modGrid(t, c, visible, scroll, small: true),
+                    LibraryLayout.list => _modList(t, c, visible, scroll),
+                    LibraryLayout.folders => _modFolders(t, c, scroll),
+                  },
+          ),
         ),
       ],
     );
@@ -614,10 +621,12 @@ class LibraryView extends StatelessWidget {
   /// sink under the rest. One menu because they answer the same question:
   /// the grouping holds whichever order is picked, so a library sorted by
   /// date still reads by date within each half.
-  Widget _sortButton(GameTheme t, AppController c, L l) {
+  Widget _sortButton(
+      BuildContext context, GameTheme t, AppController c, L l) {
     String label(LibrarySort sort) => switch (sort) {
           LibrarySort.name => l.sortByName,
           LibrarySort.recent => l.sortByRecent,
+          LibrarySort.added => l.sortByAdded,
           LibrarySort.size => l.sortBySize,
         };
     PopupMenuItem<void> row(String text, bool checked, VoidCallback onTap) =>
@@ -648,6 +657,10 @@ class LibraryView extends StatelessWidget {
           ),
         );
 
+    // Lit while the library isn't in the order it opens in, or is showing
+    // what it normally hides, so an unexpected shelf says where it came
+    // from.
+    final lit = c.sort != LibrarySort.name || c.disabledLast || c.showHidden;
     return Tooltip(
       message: l.sortTooltip,
       child: PopupMenuButton<void>(
@@ -656,12 +669,28 @@ class LibraryView extends StatelessWidget {
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
             side: BorderSide(color: t.border)),
-        itemBuilder: (context) => [
+        itemBuilder: (_) => [
           for (final sort in LibrarySort.values)
             row(label(sort), c.sort == sort, () => c.setSort(sort)),
           const PopupMenuDivider(),
           row(l.sortDisabledLast, c.disabledLast,
               () => c.setDisabledLast(!c.disabledLast)),
+          // Only once something is hidden: before that the row would be a
+          // switch for nothing.
+          if (c.hiddenCount > 0 || c.showHidden)
+            row(l.showHiddenMods(c.hiddenCount), c.showHidden,
+                () => c.setShowHidden(!c.showHidden)),
+          // Not an order, but a thing done to the whole list, and the
+          // header has no width left for another button in a minimum-size
+          // window once the labels are translated.
+          if (c.mods.isNotEmpty || c.canRestoreMods) const PopupMenuDivider(),
+          if (c.mods.isNotEmpty)
+            row(l.exportModList, false, c.exportModList),
+          // Here as well as in Settings because here is where a mod is
+          // missed, and an emptied library still has its header.
+          if (c.canRestoreMods)
+            row(l.removedModsMenu, false,
+                () => showRemovedMods(context, c, theme: t)),
         ],
         child: HoverBuilder(
           cursor: SystemMouseCursors.click,
@@ -670,26 +699,14 @@ class LibraryView extends StatelessWidget {
             width: 34,
             height: 40,
             decoration: t.skin.decorate(t, SkinSurface.button,
-                state: skinState(
-                    active: c.sort != LibrarySort.name || c.disabledLast,
-                    hovered: hovered)),
+                state: skinState(active: lit, hovered: hovered)),
             child: Icon(
               Icons.sort_rounded,
               size: 18,
-              // Lit while the library isn't in the order it opens in, so
-              // an unexpected order says where it came from.
               color: t.skin.ink(t, SkinSurface.button,
-                  state: skinState(
-                      active: c.sort != LibrarySort.name || c.disabledLast,
-                      hovered: hovered),
-                  secondary: !(hovered ||
-                      c.sort != LibrarySort.name ||
-                      c.disabledLast),
-                  otherwise: hovered ||
-                          c.sort != LibrarySort.name ||
-                          c.disabledLast
-                      ? t.accent
-                      : t.muted),
+                  state: skinState(active: lit, hovered: hovered),
+                  secondary: !(hovered || lit),
+                  otherwise: hovered || lit ? t.accent : t.muted),
             ),
           ),
         ),
@@ -710,10 +727,12 @@ class LibraryView extends StatelessWidget {
             cursor: SystemMouseCursors.click,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
-              width: 34,
+              // Narrower than the buttons around it: there are four, and
+              // the header has to fit a window under the minimum size.
+              width: 30,
               height: 32,
               // The segment that is in force is the only raised thing in
-              // the track; the other two are holes in it.
+              // the track; the others are holes in it.
               decoration: t.skin.decorate(t, SkinSurface.row,
                   radius: 8,
                   state: skinState(active: active),
@@ -736,6 +755,9 @@ class LibraryView extends StatelessWidget {
       child: Row(
         children: [
           button(LibraryLayout.grid, Icons.grid_view_rounded, l.viewGrid),
+          const SizedBox(width: 2),
+          button(
+              LibraryLayout.smallGrid, Icons.apps_rounded, l.viewSmallGrid),
           const SizedBox(width: 2),
           button(LibraryLayout.list, Icons.view_list_rounded, l.viewList),
           const SizedBox(width: 2),
@@ -963,7 +985,7 @@ class LibraryView extends StatelessWidget {
     return _stat(
       t,
       l.statTotal,
-      '${c.mods.length}',
+      '${c.shownCount}',
       t.text,
       tooltip: tappable ? l.statTotalTooltipClear : l.statTotalTooltip,
       active: false,
@@ -1044,35 +1066,54 @@ class LibraryView extends StatelessWidget {
   /// The offset is kept in the route's storage bucket, which outlives the
   /// screen switch, and the key says which list it belongs to - see
   /// [AppController.libraryPositionKey].
-  Widget _modGrid(GameTheme t, AppController c, List<Mod> visible) {
+  Widget _modGrid(GameTheme t, AppController c, List<Mod> visible,
+      ScrollController scroll,
+      {bool small = false}) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = (constraints.maxWidth / 320).floor().clamp(1, 4);
+        // The small cards have no ceiling: a wider window is for seeing
+        // more of them, not bigger ones.
+        final columns = small
+            ? (constraints.maxWidth / 176).floor().clamp(1, 1000)
+            : (constraints.maxWidth / 320).floor().clamp(1, 4);
+        final gap = small ? _smallCardGap : _cardGap;
         return GridView.builder(
           key: PageStorageKey('grid.${c.libraryPositionKey}'),
+          controller: scroll,
           padding: const EdgeInsets.fromLTRB(28, 4, 28, 28),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
-            mainAxisExtent: 210,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
+            mainAxisExtent: small ? _smallCardHeight : _cardHeight,
+            crossAxisSpacing: gap,
+            mainAxisSpacing: gap,
           ),
           itemCount: visible.length,
-          itemBuilder: (context, i) =>
-              _GridCard(theme: t, controller: c, mod: visible[i]),
+          itemBuilder: (context, i) => _dimIfHidden(
+              c,
+              visible[i],
+              _GridCard(
+                  theme: t, controller: c, mod: visible[i], small: small)),
         );
       },
     );
   }
 
-  Widget _modList(GameTheme t, AppController c, List<Mod> visible) {
+  /// A hidden mod drawn because the user asked to see the hidden ones is
+  /// faded, so it reads as the exception it is. Only asked while they are
+  /// showing: otherwise nothing hidden is on the shelf to fade.
+  Widget _dimIfHidden(AppController c, Mod mod, Widget card) =>
+      c.showHidden && c.isHidden(mod) ? Opacity(opacity: .5, child: card) : card;
+
+  Widget _modList(GameTheme t, AppController c, List<Mod> visible,
+      ScrollController scroll) {
     return ListView.separated(
       key: PageStorageKey('list.${c.libraryPositionKey}'),
+      controller: scroll,
       padding: const EdgeInsets.fromLTRB(28, 4, 28, 28),
       itemCount: visible.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, i) =>
-          _ListRow(theme: t, controller: c, mod: visible[i]),
+      itemBuilder: (context, i) => _dimIfHidden(
+          c, visible[i], _ListRow(theme: t, controller: c, mod: visible[i])),
     );
   }
 
@@ -1082,7 +1123,8 @@ class LibraryView extends StatelessWidget {
   /// is also why a rolled-up folder is skipped by walking past every
   /// section deeper than it rather than by asking each one about its
   /// ancestors. The groups arrive in tree order, so that is one pass.
-  Widget _modFolders(GameTheme t, AppController c) {
+  Widget _modFolders(
+      GameTheme t, AppController c, ScrollController scroll) {
     final rows = <_FolderRow>[];
     var hiddenUnder = -1;
     for (final group in c.folderGroups) {
@@ -1101,6 +1143,7 @@ class LibraryView extends StatelessWidget {
     }
     return ListView.separated(
       key: PageStorageKey('folders.${c.libraryPositionKey}'),
+      controller: scroll,
       padding: const EdgeInsets.fromLTRB(28, 4, 28, 28),
       itemCount: rows.length,
       // A header wants air above it; rows under one sit close together.
@@ -1112,11 +1155,68 @@ class LibraryView extends StatelessWidget {
         return Padding(
           padding: EdgeInsets.only(left: _folderIndent(row.depth)),
           child: group == null
-              ? _ListRow(theme: t, controller: c, mod: row.mod!)
+              ? _dimIfHidden(c, row.mod!,
+                  _ListRow(theme: t, controller: c, mod: row.mod!))
               : _FolderHeader(theme: t, controller: c, group: group),
         );
       },
     );
+  }
+}
+
+/// What a right-click on a folder offers: hiding it from the library (or
+/// bringing it back), and deleting it where that is allowed. A menu
+/// rather than straight into the delete dialog, now that there is more
+/// than one thing to do with a folder - and hiding is the one anybody can
+/// reach for, The Sims 1's routed folders included, since nothing on disk
+/// changes.
+Future<void> _folderMenu(BuildContext context, AppController c, GameTheme t,
+    String folder, Offset at) async {
+  final l = L.of(context);
+  final hidden = c.isFolderHidden(folder);
+  final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+  PopupMenuItem<String> item(String value, IconData icon, String text,
+          Color color) =>
+      PopupMenuItem<String>(
+        value: value,
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(text,
+                  style: TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w700, color: color)),
+            ),
+          ],
+        ),
+      );
+  c.playSound(UiSound.open);
+  final picked = await showMenu<String>(
+    context: context,
+    color: t.surface,
+    shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: t.border)),
+    position: RelativeRect.fromRect(
+        at & const Size(1, 1), Offset.zero & overlay.size),
+    items: [
+      hidden
+          ? item('unhide', Icons.visibility_outlined, l.unhideFolder, t.text)
+          : item('hide', Icons.visibility_off_outlined, l.hideFolder, t.text),
+      if (c.canDeleteFolder(folder))
+        item('delete', Icons.delete_outline_rounded, l.deleteFolder,
+            t.warning),
+    ],
+  );
+  if (!context.mounted) return;
+  switch (picked) {
+    case 'hide':
+      await c.hideFolder(folder);
+    case 'unhide':
+      await c.unhideFolder(folder);
+    case 'delete':
+      await _deleteFolder(context, c, t, folder);
   }
 }
 
@@ -1147,7 +1247,9 @@ Future<void> _deleteFolder(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                l.deleteFolderBody,
+                c.keepsRemovedMods
+                    ? l.deleteFolderBodyKept
+                    : l.deleteFolderBody,
                 style: TextStyle(
                     fontSize: 13.5, fontWeight: FontWeight.w600, color: t.muted),
               ),
@@ -1201,6 +1303,171 @@ void _tapMod(AppController c, Mod mod) {
   if (keys.isControlPressed || keys.isMetaPressed) return c.toggleSelected(mod);
   if (c.hasSelection) return c.toggleSelected(mod);
   c.openMod(mod);
+}
+
+/// The size of a card and the gap under it, which between them are how
+/// far an arrow key moves the grid.
+const _cardHeight = 210.0;
+const _cardGap = 16.0;
+const _smallCardHeight = 176.0;
+const _smallCardGap = 12.0;
+
+/// The library's keyboard: Ctrl+A (Cmd+A on a Mac) ticks every mod the
+/// filters are showing, the same as the select-all button, and Escape
+/// lets the selection go. Asked for by a user who expected the chords a
+/// file manager has taught everyone. The arrows, Page Up and Down, Home
+/// and End move the shelf, asked for in issue #29 by somebody a scroll
+/// wheel hurts.
+///
+/// An early handler rather than [Shortcuts], because a [Shortcuts] only
+/// hears keys while something under it has focus, and in this library
+/// nothing usually does - a click on a card ticks or opens, it focuses
+/// nothing. Early, because Flutter answers an arrow key with nothing
+/// focused by focusing the first control it finds. Here that is the sort
+/// button, which the next Space or Enter would then open. Typing is left
+/// alone: inside the search box Ctrl+A selects its text, and with a
+/// dialog up the keys are the dialog's.
+///
+/// Wraps the shelf because it owns the controller the shelf scrolls by,
+/// and so the handler is there exactly as long as the library is.
+class _LibraryKeys extends StatefulWidget {
+  const _LibraryKeys({required this.controller, required this.builder});
+
+  final AppController controller;
+  final Widget Function(ScrollController scroll) builder;
+
+  @override
+  State<_LibraryKeys> createState() => _LibraryKeysState();
+}
+
+class _LibraryKeysState extends State<_LibraryKeys> {
+  final _scroll = ScrollController();
+
+  /// Where the shelf is on its way to, so a second press adds to the
+  /// first instead of starting over from halfway through it. Null when
+  /// it is standing still.
+  double? _target;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addEarlyKeyEventHandler(_onKeyEvent);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeEarlyKeyEventHandler(_onKeyEvent);
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _onKeyEvent(KeyEvent event) =>
+      _onKey(event) ? KeyEventResult.handled : KeyEventResult.ignored;
+
+  /// The end of a list that has only built what is on screen is a guess,
+  /// and gets better once the rows there have been built. So it looks
+  /// again after each jump, until the two agree.
+  void _jumpToEnd(ScrollPosition position, [int tries = 5]) {
+    position.jumpTo(position.maxScrollExtent);
+    if (tries == 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.positions.contains(position)) return;
+      if ((position.pixels - position.maxScrollExtent).abs() < .5) return;
+      _jumpToEnd(position, tries - 1);
+    });
+  }
+
+  /// Moves the shelf for [event], and answers whether it was one of the
+  /// keys that do.
+  bool _move(KeyEvent event) {
+    final keys = HardwareKeyboard.instance;
+    if (keys.isControlPressed ||
+        keys.isMetaPressed ||
+        keys.isAltPressed ||
+        keys.isShiftPressed ||
+        !_scroll.hasClients) {
+      return false;
+    }
+    // The last one, because for the frame in which one layout replaces
+    // another both are attached.
+    final position = _scroll.positions.last;
+    if (!position.hasContentDimensions) return false;
+    final row = switch (widget.controller.layout) {
+      LibraryLayout.grid => _cardHeight + _cardGap,
+      LibraryLayout.smallGrid => _smallCardHeight + _smallCardGap,
+      LibraryLayout.list || LibraryLayout.folders => 80.0,
+    };
+    // Held down, a key repeats some thirty times a second: a row of cards
+    // each time would go past too fast to see any of them.
+    final step = event is KeyRepeatEvent ? math.min(row, 60.0) : row;
+    // Short of a whole page, so the last row seen is still there.
+    final page = position.viewportDimension * .9;
+    final from = _target ?? position.pixels;
+    if (event.logicalKey == LogicalKeyboardKey.home ||
+        event.logicalKey == LogicalKeyboardKey.end) {
+      // Straight there: on the way it would build every card between.
+      _target = null;
+      if (event.logicalKey == LogicalKeyboardKey.home) {
+        position.jumpTo(position.minScrollExtent);
+      } else {
+        _jumpToEnd(position);
+      }
+      return true;
+    }
+    final to = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowDown => from + step,
+      LogicalKeyboardKey.arrowUp => from - step,
+      LogicalKeyboardKey.pageDown => from + page,
+      LogicalKeyboardKey.pageUp => from - page,
+      _ => null,
+    };
+    if (to == null) return false;
+    final target =
+        to.clamp(position.minScrollExtent, position.maxScrollExtent);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      position.jumpTo(target);
+      return true;
+    }
+    _target = target;
+    position
+        .animateTo(target,
+            duration: const Duration(milliseconds: 120), curve: Curves.easeOut)
+        .whenComplete(() {
+      // Unless a later press has already moved it on.
+      if (_target == target) _target = null;
+    });
+    return true;
+  }
+
+  bool _onKey(KeyEvent event) {
+    if (event is KeyUpEvent) return false;
+    if (!mounted || ModalRoute.of(context)?.isCurrent == false) return false;
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused != null &&
+        (focused.widget is EditableText ||
+            focused.findAncestorWidgetOfExactType<EditableText>() != null)) {
+      return false;
+    }
+    if (_move(event)) return true;
+    if (event is! KeyDownEvent) return false;
+    final c = widget.controller;
+    final keys = HardwareKeyboard.instance;
+    if (event.logicalKey == LogicalKeyboardKey.keyA &&
+        (keys.isControlPressed || keys.isMetaPressed) &&
+        !keys.isAltPressed &&
+        !c.bulkRunning) {
+      c.selectAllVisible();
+      return true;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.escape && c.hasSelection) {
+      c.clearSelection();
+      return true;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_scroll);
 }
 
 /// What a drag of mods between folders carries: the mod it started on,
@@ -1468,6 +1735,14 @@ class _SelectionBar extends StatelessWidget {
                 method: 'selection')),
       _action(t, l.selectionTag, Icons.sell_outlined, t.text,
           () => askAboutTags(context, c, theme: t, mods: c.selectedMods)),
+      // Hiding is answered for the whole selection at once: every ticked
+      // mod already hidden means the button brings them back.
+      if (c.selectedMods.every(c.isHidden))
+        _action(t, l.selectionUnhide, Icons.visibility_outlined, t.text,
+            () => c.unhideMods(c.selectedMods))
+      else
+        _action(t, l.selectionHide, Icons.visibility_off_outlined, t.text,
+            () => c.hideMods(c.selectedMods)),
       _action(t, l.uninstall, Icons.delete_outline_rounded, t.warning,
           () => _confirmRemove(context, t, c, l)),
       _action(t, l.selectionClear, Icons.close_rounded, t.muted,
@@ -1530,7 +1805,9 @@ class _SelectionBar extends StatelessWidget {
                 ),
               ),
               content: Text(
-                l.selectionDeleteBody(count),
+                c.keepsRemovedMods
+                    ? l.selectionDeleteBodyKept(count)
+                    : l.selectionDeleteBody(count),
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
@@ -1608,9 +1885,10 @@ class _FolderHeader extends StatelessWidget {
         // The same right-click the chips take. Not on the mods folder's
         // own section, which is the library itself rather than a folder
         // anyone could delete.
-        onSecondaryTap: folder != null && c.canDeleteFolder(folder)
-            ? () => _deleteFolder(context, c, t, folder)
-            : null,
+        onSecondaryTapUp: folder == null
+            ? null
+            : (details) =>
+                _folderMenu(context, c, t, folder, details.globalPosition),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: t.skin.decorate(t, SkinSurface.row,
@@ -1685,7 +1963,8 @@ enum _FilterKind { category, folder, kind, tag }
 
 typedef _FilterEntry = ({String label, _FilterKind kind});
 
-/// The single-line filter row: category chips, then folder chips.
+/// The single-line filter row: file types, what the mods are, folders,
+/// then tags.
 /// Chips that don't fit move into a "..." popup menu at the end
 /// ([OverflowRow]). Folder chips, and only folder chips, can be
 /// drag-and-dropped onto each other to rearrange them, both on the line
@@ -1725,17 +2004,19 @@ class _FilterChipsState extends State<_FilterChips> {
   List<_FilterEntry> _entries(AppController c) => [
         for (final cat in c.categories)
           (label: cat, kind: _FilterKind.category),
-        // Subfolders of the mods folder act as a second filter axis;
-        // tapping the active one clears it again.
-        for (final f in c.folders) (label: f, kind: _FilterKind.folder),
-        // What the mods turn out to hold is the third, and sits ahead of
-        // the labels because nobody had to type it: it is there on a
-        // library opened for the first time.
+        // What the mods turn out to hold comes ahead of the folders.
+        // There are four of these at most and any number of those, so
+        // behind them a library with a few folders pushed every one into
+        // the menu and looked as if it had no categories (issue #29).
         for (final kind in c.kindCounts.keys)
           (label: kind, kind: _FilterKind.kind),
-        // The user's own labels are the fourth, and come last because
-        // they are the only axis a library can have none of.
-        for (final tag in c.tagCounts.keys) (label: tag, kind: _FilterKind.tag),
+        // Subfolders of the mods folder; tapping the active one clears
+        // it again.
+        for (final f in c.folders) (label: f, kind: _FilterKind.folder),
+        // The user's own labels come last because they are the only axis
+        // a library can have none of.
+        for (final tag in c.shownTagCounts.keys)
+          (label: tag, kind: _FilterKind.tag),
       ];
 
   @override
@@ -1764,7 +2045,7 @@ class _FilterChipsState extends State<_FilterChips> {
             _FilterKind.tag => _tagChip(t, c, e.label),
             _FilterKind.category => _categoryChip(t, c, l, e.label),
           },
-        _overflowButton(t, c),
+        _overflowButton(t, c, l),
       ],
     );
   }
@@ -1803,7 +2084,7 @@ class _FilterChipsState extends State<_FilterChips> {
   Widget _tagChip(GameTheme t, AppController c, String tag) => _chip(
         t,
         tag,
-        count: c.tagCount(tag),
+        count: c.shownTagCounts[tag] ?? 0,
         active: tag == c.tagFilter,
         onTap: () => c.setTagFilter(tag),
         icon: Icons.sell_rounded,
@@ -1840,9 +2121,8 @@ class _FilterChipsState extends State<_FilterChips> {
         // the selection, so the secondary button keeps its usual job.
         builder: (context) => GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onSecondaryTap: c.canDeleteFolder(f)
-              ? () => _deleteFolder(context, c, t, f)
-              : null,
+          onSecondaryTapUp: (details) =>
+              _folderMenu(context, c, t, f, details.globalPosition),
           child: _reorderableFolderChip(t, c, f),
         ),
       ),
@@ -1886,28 +2166,41 @@ class _FilterChipsState extends State<_FilterChips> {
     );
   }
 
-  Widget _overflowButton(GameTheme t, AppController c) {
-    return HoverBuilder(
-      cursor: SystemMouseCursors.click,
-      builder: (context, hovered) => GestureDetector(
-        onTap: _toggleMenu,
-        child: Container(
-          key: _dotsKey,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(
-            color: t.surface,
-            border: Border.all(
-              color: hovered ? t.accent.withValues(alpha: .5) : t.border,
-              width: 1.5,
+  /// Three dots alone read as "there is more text", and a narrow window
+  /// keeps most of the filters behind them, so it wears the filter icon
+  /// and says what it opens.
+  Widget _overflowButton(GameTheme t, AppController c, L l) {
+    return Tooltip(
+      message: l.moreFilters,
+      child: HoverBuilder(
+        cursor: SystemMouseCursors.click,
+        builder: (context, hovered) => GestureDetector(
+          onTap: _toggleMenu,
+          child: Container(
+            key: _dotsKey,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: t.surface,
+              border: Border.all(
+                color: hovered ? t.accent.withValues(alpha: .5) : t.border,
+                width: 1.5,
+              ),
+              borderRadius: BorderRadius.circular(20),
             ),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            '…',
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w800,
-              color: t.text,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.filter_list_rounded, size: 15, color: t.text),
+                const SizedBox(width: 5),
+                Text(
+                  '…',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: t.text,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -2031,7 +2324,7 @@ class _FilterChipsState extends State<_FilterChips> {
     final count = switch (e.kind) {
       _FilterKind.folder => c.folderCount(e.label),
       _FilterKind.kind => c.kindCount(e.label),
-      _FilterKind.tag => c.tagCount(e.label),
+      _FilterKind.tag => c.shownTagCounts[e.label] ?? 0,
       _FilterKind.category => c.categoryCount(e.label),
     };
     final row = HoverBuilder(
@@ -2197,11 +2490,17 @@ class _FilterChipsState extends State<_FilterChips> {
 
 class _GridCard extends StatelessWidget {
   const _GridCard(
-      {required this.theme, required this.controller, required this.mod});
+      {required this.theme,
+      required this.controller,
+      required this.mod,
+      this.small = false});
 
   final GameTheme theme;
   final AppController controller;
   final Mod mod;
+
+  /// The picture, the name and the switch, and nothing else.
+  final bool small;
 
   @override
   Widget build(BuildContext context) {
@@ -2259,36 +2558,57 @@ class _GridCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                height: 120,
+                height: small ? 140 : 120,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
+                    ColoredBox(color: t.surfaceAlt),
                     ModThumb(
                       seed: mod.name,
                       bytes: c.thumbnailOf(mod),
+                      // The whole picture. Most previews are square and
+                      // this strip is far wider than it is tall, so
+                      // filling it cut more than half of one away and
+                      // the mod had to be opened to be seen (issue #29).
+                      fit: BoxFit.contain,
                       // Cards are at most ~320 logical px wide.
-                      decodeWidth: 640,
+                      decodeWidth: small ? 352 : 640,
                     ),
-                    Positioned(
-                      left: 10,
-                      bottom: 10,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: .28),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          p.extension(mod.name),
-                          style: TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 10,
-                            color: Colors.white.withValues(alpha: .9),
+                    if (!small)
+                      Positioned(
+                        left: 10,
+                        bottom: 10,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: .28),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            p.extension(mod.name),
+                            style: TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 10,
+                              color: Colors.white.withValues(alpha: .9),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    // A small card has room for one thing down here, and
+                    // a warning is worth more than the extension. Scaled
+                    // rather than clipped, since its word is translated.
+                    if (small && badge != null)
+                      Positioned(
+                        left: 8,
+                        right: 8,
+                        bottom: 8,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: badge,
+                        ),
+                      ),
                     if (badge != null || hovered || c.hasSelection)
                       Positioned(
                         left: 10,
@@ -2299,7 +2619,7 @@ class _GridCard extends StatelessWidget {
                               _SelectTick(theme: t, controller: c, mod: mod),
                               const SizedBox(width: 7),
                             ],
-                            if (badge != null) badge,
+                            if (badge != null && !small) badge,
                           ],
                         ),
                       ),
@@ -2317,88 +2637,116 @@ class _GridCard extends StatelessWidget {
                   ],
                 ),
               ),
+              Expanded(child: small ? _name(t, mod) : _facts(t, c, l, mod)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// One line, with the rest of a long name in a tooltip: these cards are
+  /// for looking at.
+  Widget _name(GameTheme t, Mod mod) {
+    return Tooltip(
+      message: modTitle(mod),
+      waitDuration: const Duration(milliseconds: 600),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            modTitle(mod),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              height: 1.15,
+              color: t.text,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _facts(GameTheme t, AppController c, L l, Mod mod) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              modTitle(mod),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                height: 1.15,
-                                color: t.text,
-                              ),
-                            ),
-                          ),
-                          if (modVersion(mod) != null) ...[
-                            const SizedBox(width: 6),
-                            Text(
-                              modVersion(mod)!,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: t.muted.withValues(alpha: .75),
-                              ),
-                            ),
-                          ],
-                          const SizedBox(width: 8),
-                          Text(
-                            modDate(mod),
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: t.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        modSubtitle(l, c, mod),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: t.muted,
-                        ),
-                      ),
-                      const Spacer(),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          TagChip(
-                            label: l.categoryName(mod.category),
-                            color: t.accent,
-                            background: t.tint,
-                          ),
-                          Text(
-                            formatBytes(mod.sizeBytes),
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: t.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                child: Text(
+                  modTitle(mod),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    height: 1.15,
+                    color: t.text,
                   ),
+                ),
+              ),
+              if (modVersion(mod) != null) ...[
+                const SizedBox(width: 6),
+                Text(
+                  modVersion(mod)!,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: t.muted.withValues(alpha: .75),
+                  ),
+                ),
+              ],
+              const SizedBox(width: 8),
+              Text(
+                modDate(mod),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: t.muted,
                 ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 2),
+          Text(
+            modSubtitle(l, c, mod),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: t.muted,
+            ),
+          ),
+          const Spacer(),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              TagChip(
+                label: l.categoryName(mod.category),
+                color: t.accent,
+                background: t.tint,
+              ),
+              Text(
+                formatBytes(mod.sizeBytes),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: t.muted,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -2581,7 +2929,11 @@ class _EmptyLibrary extends StatelessWidget {
     final t = theme;
     final c = controller;
     final l = L.of(context);
-    final filtering = c.isFiltering || !c.settings.showDisabled;
+    // Hidden mods count as a filter here: a shelf emptied by hiding is
+    // not a library with no mods in it.
+    final filtering = c.isFiltering ||
+        !c.settings.showDisabled ||
+        (c.hiddenCount > 0 && !c.showHidden);
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,

@@ -296,6 +296,9 @@ class LNl extends L {
   String get viewGrid => 'Raster';
 
   @override
+  String get viewSmallGrid => 'Kleine kaarten';
+
+  @override
   String get viewList => 'Lijst';
 
   @override
@@ -311,10 +314,24 @@ class LNl extends L {
   String get sortByRecent => 'Recent gewijzigd';
 
   @override
+  String get sortByAdded => 'Recent toegevoegd';
+
+  @override
   String get sortBySize => 'Grootste eerst';
 
   @override
   String get sortDisabledLast => 'Uitgeschakelde als laatste';
+
+  @override
+  String showHiddenMods(int count) {
+    return 'Verborgen mods tonen ($count)';
+  }
+
+  @override
+  String get exportModList => 'Modlijst exporteren…';
+
+  @override
+  String get moreFilters => 'Meer filters';
 
   @override
   String get libraryRefresh => 'Ververs';
@@ -640,6 +657,90 @@ class LNl extends L {
   @override
   String uninstallConfirmBody(String path) {
     return 'Het bestand wordt van de schijf verwijderd:\n$path';
+  }
+
+  @override
+  String uninstallConfirmBodyKept(String path) {
+    return 'Je kunt hem 30 dagen lang terughalen via ‘Onlangs gedeïnstalleerd’:\n$path';
+  }
+
+  @override
+  String selectionDeleteBodyKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Je kunt ze alle $count 30 dagen lang terughalen via ‘Onlangs gedeïnstalleerd’.',
+      one:
+          'Je kunt hem 30 dagen lang terughalen via ‘Onlangs gedeïnstalleerd’.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteFolderBodyKept =>
+      'De map gaat weg, submappen incluis. De mods erin kun je 30 dagen lang terughalen via ‘Onlangs gedeïnstalleerd’, maar al het andere is voorgoed weg.';
+
+  @override
+  String get prefKeepRemovedTitle => 'Bewaar gedeïnstalleerde mods 30 dagen';
+
+  @override
+  String get prefKeepRemovedDesc =>
+      'Zodat je ze kunt terughalen. Staat dit uit, dan worden ze meteen verwijderd en komt de ruimte vrij';
+
+  @override
+  String sectionRemovedMods(String game) {
+    return 'ONLANGS GEDEÏNSTALLEERD · $game';
+  }
+
+  @override
+  String get removedModsTitle => 'Onlangs gedeïnstalleerd';
+
+  @override
+  String get removedModsMenu => 'Onlangs gedeïnstalleerd…';
+
+  @override
+  String get removedModsDesc =>
+      'Toch van gedachten veranderd? Gedeïnstalleerde mods blijven hier 30 dagen staan';
+
+  @override
+  String get removedModsShow => 'Bekijk';
+
+  @override
+  String get removedModsEmpty =>
+      'Er staat hier nu niets. Mods die je deïnstalleert blijven hier 30 dagen staan, voor als je ze terug wilt.';
+
+  @override
+  String get removedModsRestore => 'Terughalen';
+
+  @override
+  String get removedModsRestoreAll => 'Alles terughalen';
+
+  @override
+  String get removedModsErase => 'Alles voorgoed verwijderen';
+
+  @override
+  String removedModsEraseConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Alle $count mods voorgoed verwijderen? Dit kan niet ongedaan gemaakt worden.',
+      one:
+          'Deze mod voorgoed verwijderen? Dit kan niet ongedaan gemaakt worden.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String errorBulkRestoreFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mods konden niet teruggehaald worden',
+      one: '1 mod kon niet teruggehaald worden',
+    );
+    return '$_temp0 - misschien staat er al een bestand met die naam, of is de map schrijfbeveiligd.';
   }
 
   @override
@@ -1264,6 +1365,10 @@ class LNl extends L {
   String get noUpdateFound => 'Geen update gevonden';
 
   @override
+  String get updateCheckFailed =>
+      'Kon GitHub niet bereiken. Probeer het straks nog eens.';
+
+  @override
   String getVersion(String version) {
     return 'Haal v$version';
   }
@@ -1560,6 +1665,12 @@ class LNl extends L {
 
   @override
   String get selectionTag => 'Label…';
+
+  @override
+  String get selectionHide => 'Verbergen in de bibliotheek';
+
+  @override
+  String get selectionUnhide => 'Weer tonen in de bibliotheek';
 
   @override
   String folderAlsoReading(String folders) {
@@ -2324,6 +2435,12 @@ class LNl extends L {
 
   @override
   String get deleteFolder => 'Verwijder de map';
+
+  @override
+  String get hideFolder => 'Map verbergen';
+
+  @override
+  String get unhideFolder => 'Map weer tonen';
 
   @override
   String triviaTitle(String game) {

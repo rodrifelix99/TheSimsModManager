@@ -296,6 +296,9 @@ class LIt extends L {
   String get viewGrid => 'Griglia';
 
   @override
+  String get viewSmallGrid => 'Schede piccole';
+
+  @override
   String get viewList => 'Elenco';
 
   @override
@@ -311,10 +314,24 @@ class LIt extends L {
   String get sortByRecent => 'Modificate di recente';
 
   @override
+  String get sortByAdded => 'Aggiunte di recente';
+
+  @override
   String get sortBySize => 'Prima le più grandi';
 
   @override
   String get sortDisabledLast => 'Le disattivate in fondo';
+
+  @override
+  String showHiddenMods(int count) {
+    return 'Mostra le mod nascoste ($count)';
+  }
+
+  @override
+  String get exportModList => 'Esporta l\'elenco delle mod…';
+
+  @override
+  String get moreFilters => 'Altri filtri';
 
   @override
   String get libraryRefresh => 'Aggiorna';
@@ -642,6 +659,89 @@ class LIt extends L {
   @override
   String uninstallConfirmBody(String path) {
     return 'Il file verrà eliminato dal disco:\n$path';
+  }
+
+  @override
+  String uninstallConfirmBodyKept(String path) {
+    return 'Puoi recuperarla da «Disinstallate di recente» per 30 giorni:\n$path';
+  }
+
+  @override
+  String selectionDeleteBodyKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Puoi recuperarle tutte e $count da «Disinstallate di recente» per 30 giorni.',
+      one: 'Puoi recuperarla da «Disinstallate di recente» per 30 giorni.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteFolderBodyKept =>
+      'La cartella sparisce, sottocartelle comprese. Puoi recuperare le sue mod da «Disinstallate di recente» per 30 giorni, ma tutto il resto è perso per sempre.';
+
+  @override
+  String get prefKeepRemovedTitle =>
+      'Conserva le mod disinstallate per 30 giorni';
+
+  @override
+  String get prefKeepRemovedDesc =>
+      'Così puoi recuperarle. Se lo disattivi vengono eliminate subito e lo spazio si libera';
+
+  @override
+  String sectionRemovedMods(String game) {
+    return 'DISINSTALLATE DI RECENTE · $game';
+  }
+
+  @override
+  String get removedModsTitle => 'Disinstallate di recente';
+
+  @override
+  String get removedModsMenu => 'Disinstallate di recente…';
+
+  @override
+  String get removedModsDesc =>
+      'Hai cambiato idea? Le mod che disinstalli restano qui per 30 giorni';
+
+  @override
+  String get removedModsShow => 'Mostra';
+
+  @override
+  String get removedModsEmpty =>
+      'Per ora non c’è niente. Le mod che disinstalli aspettano qui 30 giorni, nel caso le rivolessi.';
+
+  @override
+  String get removedModsRestore => 'Recupera';
+
+  @override
+  String get removedModsRestoreAll => 'Recupera tutte';
+
+  @override
+  String get removedModsErase => 'Elimina tutte per sempre';
+
+  @override
+  String removedModsEraseConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Eliminare tutte e $count le mod per sempre? Non si torna indietro.',
+      one: 'Eliminare questa mod per sempre? Non si torna indietro.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String errorBulkRestoreFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mod non si sono potute recuperare',
+      one: '1 mod non si è potuta recuperare',
+    );
+    return '$_temp0 - forse c’è già un file con quel nome, o la cartella è protetta da scrittura.';
   }
 
   @override
@@ -1262,6 +1362,10 @@ class LIt extends L {
   String get noUpdateFound => 'Nessun aggiornamento';
 
   @override
+  String get updateCheckFailed =>
+      'Non riesco a raggiungere GitHub. Riprova tra un po\'.';
+
+  @override
   String getVersion(String version) {
     return 'Scarica la v$version';
   }
@@ -1558,6 +1662,12 @@ class LIt extends L {
 
   @override
   String get selectionTag => 'Tagga…';
+
+  @override
+  String get selectionHide => 'Nascondi dalla libreria';
+
+  @override
+  String get selectionUnhide => 'Mostra di nuovo nella libreria';
 
   @override
   String folderAlsoReading(String folders) {
@@ -2322,6 +2432,12 @@ class LIt extends L {
 
   @override
   String get deleteFolder => 'Elimina cartella';
+
+  @override
+  String get hideFolder => 'Nascondi cartella';
+
+  @override
+  String get unhideFolder => 'Mostra di nuovo la cartella';
 
   @override
   String triviaTitle(String game) {

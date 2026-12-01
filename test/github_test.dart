@@ -114,7 +114,61 @@ void main() {
     expect(controller.availableUpdate, isNull);
   });
 
-  const advisoryBody = '{"version": 1, "games": {"stub": [{"id": "a", '
+  test('a check that could not reach GitHub says so, not "up to date"',
+      () async {
+    SharedPreferences.setMockInitialValues({'soundEffects': false});
+    var fail = false;
+    final controller = AppController(
+      registry: GameRegistry(const [_StubAdapter()]),
+      settings: SettingsStore(await SharedPreferences.getInstance()),
+      checkUpdates: () async {
+        if (fail) throw const UpdateCheckException('offline');
+        return const UpdateInfo(
+            version: '9.9.9',
+            url: 'https://github.com/$githubRepo/releases/tag/v9.9.9');
+      },
+    );
+
+    await controller.checkForUpdates();
+    expect(controller.updateCheckFailed, isFalse);
+
+    // A failed re-check keeps the release an earlier one found.
+    fail = true;
+    await controller.checkForUpdates();
+    expect(controller.updateCheckFailed, isTrue);
+    expect(controller.checkingForUpdates, isFalse);
+    expect(controller.availableUpdate?.version, '9.9.9');
+
+    fail = false;
+    await controller.checkForUpdates();
+    expect(controller.updateCheckFailed, isFalse);
+  });
+
+  test('the release page redirect names the newest version', () {
+    expect(
+        versionFromLatestRedirect(
+            'https://github.com/$githubRepo/releases/tag/v3.0.5'),
+        '3.0.5');
+    expect(versionFromLatestRedirect('/$githubRepo/releases/tag/3.1.0'),
+        '3.1.0');
+    // No release yet, or a login wall: nothing to compare against.
+    expect(
+        versionFromLatestRedirect('https://github.com/$githubRepo/releases'),
+        isNull);
+    expect(versionFromLatestRedirect('https://github.com/login'), isNull);
+    expect(versionFromLatestRedirect(null), isNull);
+  });
+
+  test('the fallback names the file the release workflow publishes', () {
+    final name = releaseAssetName('3.0.5', windowsPortable: false);
+    expect(name, startsWith('TheSimsModManager-3.0.5-'));
+    // It has to be one of the four a release carries, whichever platform
+    // runs the test.
+    expect([for (final a in _assets('3.0.5')) (a as Map)['name']],
+        contains(name));
+  });
+
+  const advisoryBody ='{"version": 1, "games": {"stub": [{"id": "a", '
       '"title": "A", "status": "broken", "identities": ["a.package"]}]}}';
 
   // init() fires the advisory download without awaiting it, the way it

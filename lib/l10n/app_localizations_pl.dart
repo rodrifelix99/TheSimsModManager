@@ -307,6 +307,9 @@ class LPl extends L {
   String get viewGrid => 'Siatka';
 
   @override
+  String get viewSmallGrid => 'Małe karty';
+
+  @override
   String get viewList => 'Lista';
 
   @override
@@ -322,10 +325,24 @@ class LPl extends L {
   String get sortByRecent => 'Ostatnio zmienione';
 
   @override
+  String get sortByAdded => 'Ostatnio dodane';
+
+  @override
   String get sortBySize => 'Najpierw największe';
 
   @override
   String get sortDisabledLast => 'Wyłączone na końcu';
+
+  @override
+  String showHiddenMods(int count) {
+    return 'Pokaż ukryte mody ($count)';
+  }
+
+  @override
+  String get exportModList => 'Eksportuj listę modów…';
+
+  @override
+  String get moreFilters => 'Więcej filtrów';
 
   @override
   String get libraryRefresh => 'Odśwież';
@@ -662,6 +679,96 @@ class LPl extends L {
   @override
   String uninstallConfirmBody(String path) {
     return 'Plik zostanie usunięty z dysku:\n$path';
+  }
+
+  @override
+  String uninstallConfirmBodyKept(String path) {
+    return 'Przez 30 dni możesz go przywrócić w „Ostatnio odinstalowanych”:\n$path';
+  }
+
+  @override
+  String selectionDeleteBodyKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Przez 30 dni możesz przywrócić wszystkie $count w „Ostatnio odinstalowanych”.',
+      many:
+          'Przez 30 dni możesz przywrócić wszystkie $count w „Ostatnio odinstalowanych”.',
+      few:
+          'Przez 30 dni możesz przywrócić wszystkie $count w „Ostatnio odinstalowanych”.',
+      one: 'Przez 30 dni możesz go przywrócić w „Ostatnio odinstalowanych”.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteFolderBodyKept =>
+      'Folder zniknie razem z podfolderami. Mody z niego możesz przez 30 dni przywrócić w „Ostatnio odinstalowanych”, ale cała reszta przepadnie na dobre.';
+
+  @override
+  String get prefKeepRemovedTitle =>
+      'Przechowuj odinstalowane mody przez 30 dni';
+
+  @override
+  String get prefKeepRemovedDesc =>
+      'Żeby dało się je przywrócić. Po wyłączeniu są usuwane od razu i zwalniają miejsce';
+
+  @override
+  String sectionRemovedMods(String game) {
+    return 'OSTATNIO ODINSTALOWANE · $game';
+  }
+
+  @override
+  String get removedModsTitle => 'Ostatnio odinstalowane';
+
+  @override
+  String get removedModsMenu => 'Ostatnio odinstalowane…';
+
+  @override
+  String get removedModsDesc =>
+      'Zmieniasz zdanie? Odinstalowane mody czekają tu 30 dni';
+
+  @override
+  String get removedModsShow => 'Pokaż';
+
+  @override
+  String get removedModsEmpty =>
+      'Na razie nic tu nie ma. Odinstalowane mody czekają tu 30 dni, na wypadek gdyby były ci znowu potrzebne.';
+
+  @override
+  String get removedModsRestore => 'Przywróć';
+
+  @override
+  String get removedModsRestoreAll => 'Przywróć wszystkie';
+
+  @override
+  String get removedModsErase => 'Usuń wszystkie na dobre';
+
+  @override
+  String removedModsEraseConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Usunąć na dobre wszystkie $count moda? Nie da się tego cofnąć.',
+      many: 'Usunąć na dobre wszystkie $count modów? Nie da się tego cofnąć.',
+      few: 'Usunąć na dobre wszystkie $count mody? Nie da się tego cofnąć.',
+      one: 'Usunąć tego moda na dobre? Nie da się tego cofnąć.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String errorBulkRestoreFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count moda nie dało się przywrócić',
+      many: '$count modów nie dało się przywrócić',
+      few: '$count modów nie dało się przywrócić',
+      one: '$count moda nie dało się przywrócić',
+    );
+    return '$_temp0 - może jest już plik o tej nazwie albo folder jest tylko do odczytu.';
   }
 
   @override
@@ -1306,6 +1413,10 @@ class LPl extends L {
   String get noUpdateFound => 'Brak aktualizacji';
 
   @override
+  String get updateCheckFailed =>
+      'Nie udało się połączyć z GitHubem. Spróbuj za chwilę.';
+
+  @override
   String getVersion(String version) {
     return 'Pobierz v$version';
   }
@@ -1611,6 +1722,12 @@ class LPl extends L {
 
   @override
   String get selectionTag => 'Otaguj…';
+
+  @override
+  String get selectionHide => 'Ukryj w bibliotece';
+
+  @override
+  String get selectionUnhide => 'Pokaż ponownie w bibliotece';
 
   @override
   String folderAlsoReading(String folders) {
@@ -2393,6 +2510,12 @@ class LPl extends L {
 
   @override
   String get deleteFolder => 'Usuń folder';
+
+  @override
+  String get hideFolder => 'Ukryj folder';
+
+  @override
+  String get unhideFolder => 'Pokaż folder ponownie';
 
   @override
   String triviaTitle(String game) {

@@ -428,6 +428,59 @@ void main() {
 
       expect(await adapter.findModsDirectoryCandidates(), hasLength(1));
     });
+
+    test('saves are read beside the mods folder the user picked', () async {
+      // A prefix detection never finds (a custom Proton path, say): the
+      // library works because the user pointed at its Mods folder, and
+      // the saves are the folder next to it.
+      final gameDir = make([
+        'odd', 'place', 'pfx', 'drive_c', 'users', 'steamuser', 'Documents',
+        'Electronic Arts', 'The Sims 4', //
+      ]);
+      Directory(p.join(gameDir.path, 'Mods')).createSync();
+      makeFile([
+        'odd', 'place', 'pfx', 'drive_c', 'users', 'steamuser', 'Documents',
+        'Electronic Arts', 'The Sims 4', 'saves', 'Slot_00000002.save', //
+      ]).writeAsStringSync('not a dbpf');
+      final adapter =
+          Sims4Adapter(documentsOverride: nativeDocs, homeOverride: docs.path);
+
+      expect(await adapter.listSaveGames(), isEmpty);
+      final saves = await adapter.listSaveGames(
+          modsDir: Directory(p.join(gameDir.path, 'Mods')));
+      expect(saves.map((save) => save.name), ['Slot_00000002']);
+    });
+
+    test('an empty saves folder does not hide a full one further on',
+        () async {
+      // Native Documents has the game's folder, with nothing in saves - a
+      // launch long ago, or an installer leaving one behind.
+      make([
+        'native-docs', 'Electronic Arts', 'The Sims 4', 'saves', //
+      ]);
+      makeFile([
+        '.local', 'share', 'Steam', 'steamapps', 'compatdata', '1222670',
+        'pfx', 'drive_c', 'users', 'steamuser', 'Documents',
+        'Electronic Arts', 'The Sims 4', 'saves', 'Slot_00000001.save', //
+      ]).writeAsStringSync('not a dbpf');
+      final adapter =
+          Sims4Adapter(documentsOverride: nativeDocs, homeOverride: docs.path);
+
+      final saves = await adapter.listSaveGames();
+      expect(saves.map((save) => save.name), ['Slot_00000001']);
+    });
+
+    test('a mods folder that is not where the game keeps it is ignored',
+        () async {
+      final adapter =
+          Sims4Adapter(documentsOverride: nativeDocs, homeOverride: docs.path);
+      expect(adapter.gameFolderOf(Directory(p.join(docs.path, 'cc'))), isNull);
+      expect(
+          adapter
+              .gameFolderOf(Directory(p.join(docs.path, 'The Sims 4', 'mods')))
+              ?.path,
+          p.join(docs.path, 'The Sims 4'));
+    });
   });
 
   group('Sims Medieval', () {
