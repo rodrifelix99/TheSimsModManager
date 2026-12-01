@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -107,7 +108,6 @@ class LibraryView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _LibraryKeys(controller: c),
         Padding(
           padding: const EdgeInsets.fromLTRB(28, 22, 28, 0),
           child: Row(
@@ -217,15 +217,18 @@ class LibraryView extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: visible.isEmpty
-              ? _EmptyLibrary(theme: t, controller: c)
-              : switch (c.layout) {
-                  LibraryLayout.grid => _modGrid(t, c, visible),
-                  LibraryLayout.smallGrid =>
-                    _modGrid(t, c, visible, small: true),
-                  LibraryLayout.list => _modList(t, c, visible),
-                  LibraryLayout.folders => _modFolders(t, c),
-                },
+          child: _LibraryKeys(
+            controller: c,
+            builder: (scroll) => visible.isEmpty
+                ? _EmptyLibrary(theme: t, controller: c)
+                : switch (c.layout) {
+                    LibraryLayout.grid => _modGrid(t, c, visible, scroll),
+                    LibraryLayout.smallGrid =>
+                      _modGrid(t, c, visible, scroll, small: true),
+                    LibraryLayout.list => _modList(t, c, visible, scroll),
+                    LibraryLayout.folders => _modFolders(t, c, scroll),
+                  },
+          ),
         ),
       ],
     );
@@ -1064,6 +1067,7 @@ class LibraryView extends StatelessWidget {
   /// screen switch, and the key says which list it belongs to - see
   /// [AppController.libraryPositionKey].
   Widget _modGrid(GameTheme t, AppController c, List<Mod> visible,
+      ScrollController scroll,
       {bool small = false}) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1072,13 +1076,14 @@ class LibraryView extends StatelessWidget {
         final columns = small
             ? (constraints.maxWidth / 176).floor().clamp(1, 1000)
             : (constraints.maxWidth / 320).floor().clamp(1, 4);
-        final gap = small ? 12.0 : 16.0;
+        final gap = small ? _smallCardGap : _cardGap;
         return GridView.builder(
           key: PageStorageKey('grid.${c.libraryPositionKey}'),
+          controller: scroll,
           padding: const EdgeInsets.fromLTRB(28, 4, 28, 28),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
-            mainAxisExtent: small ? 176 : 210,
+            mainAxisExtent: small ? _smallCardHeight : _cardHeight,
             crossAxisSpacing: gap,
             mainAxisSpacing: gap,
           ),
@@ -1099,9 +1104,11 @@ class LibraryView extends StatelessWidget {
   Widget _dimIfHidden(AppController c, Mod mod, Widget card) =>
       c.showHidden && c.isHidden(mod) ? Opacity(opacity: .5, child: card) : card;
 
-  Widget _modList(GameTheme t, AppController c, List<Mod> visible) {
+  Widget _modList(GameTheme t, AppController c, List<Mod> visible,
+      ScrollController scroll) {
     return ListView.separated(
       key: PageStorageKey('list.${c.libraryPositionKey}'),
+      controller: scroll,
       padding: const EdgeInsets.fromLTRB(28, 4, 28, 28),
       itemCount: visible.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
@@ -1116,7 +1123,8 @@ class LibraryView extends StatelessWidget {
   /// is also why a rolled-up folder is skipped by walking past every
   /// section deeper than it rather than by asking each one about its
   /// ancestors. The groups arrive in tree order, so that is one pass.
-  Widget _modFolders(GameTheme t, AppController c) {
+  Widget _modFolders(
+      GameTheme t, AppController c, ScrollController scroll) {
     final rows = <_FolderRow>[];
     var hiddenUnder = -1;
     for (final group in c.folderGroups) {
@@ -1135,6 +1143,7 @@ class LibraryView extends StatelessWidget {
     }
     return ListView.separated(
       key: PageStorageKey('folders.${c.libraryPositionKey}'),
+      controller: scroll,
       padding: const EdgeInsets.fromLTRB(28, 4, 28, 28),
       itemCount: rows.length,
       // A header wants air above it; rows under one sit close together.
@@ -1296,43 +1305,142 @@ void _tapMod(AppController c, Mod mod) {
   c.openMod(mod);
 }
 
+/// The size of a card and the gap under it, which between them are how
+/// far an arrow key moves the grid.
+const _cardHeight = 210.0;
+const _cardGap = 16.0;
+const _smallCardHeight = 176.0;
+const _smallCardGap = 12.0;
+
 /// The library's keyboard: Ctrl+A (Cmd+A on a Mac) ticks every mod the
 /// filters are showing, the same as the select-all button, and Escape
 /// lets the selection go. Asked for by a user who expected the chords a
-/// file manager has taught everyone.
+/// file manager has taught everyone. The arrows, Page Up and Down, Home
+/// and End move the shelf, asked for in issue #29 by somebody a scroll
+/// wheel hurts.
 ///
-/// A [HardwareKeyboard] handler rather than [Shortcuts], because a
-/// [Shortcuts] only hears keys while something under it has focus, and in
-/// this library nothing usually does - a click on a card ticks or opens,
-/// it focuses nothing. Typing is left alone: inside the search box Ctrl+A
-/// selects its text, and with a dialog up the keys are the dialog's.
+/// An early handler rather than [Shortcuts], because a [Shortcuts] only
+/// hears keys while something under it has focus, and in this library
+/// nothing usually does - a click on a card ticks or opens, it focuses
+/// nothing. Early, because Flutter answers an arrow key with nothing
+/// focused by focusing the first control it finds. Here that is the sort
+/// button, which the next Space or Enter would then open. Typing is left
+/// alone: inside the search box Ctrl+A selects its text, and with a
+/// dialog up the keys are the dialog's.
 ///
-/// Draws nothing: it sits in the library's column only so the handler is
-/// there exactly as long as the library is.
+/// Wraps the shelf because it owns the controller the shelf scrolls by,
+/// and so the handler is there exactly as long as the library is.
 class _LibraryKeys extends StatefulWidget {
-  const _LibraryKeys({required this.controller});
+  const _LibraryKeys({required this.controller, required this.builder});
 
   final AppController controller;
+  final Widget Function(ScrollController scroll) builder;
 
   @override
   State<_LibraryKeys> createState() => _LibraryKeysState();
 }
 
 class _LibraryKeysState extends State<_LibraryKeys> {
+  final _scroll = ScrollController();
+
+  /// Where the shelf is on its way to, so a second press adds to the
+  /// first instead of starting over from halfway through it. Null when
+  /// it is standing still.
+  double? _target;
+
   @override
   void initState() {
     super.initState();
-    HardwareKeyboard.instance.addHandler(_onKey);
+    FocusManager.instance.addEarlyKeyEventHandler(_onKeyEvent);
   }
 
   @override
   void dispose() {
-    HardwareKeyboard.instance.removeHandler(_onKey);
+    FocusManager.instance.removeEarlyKeyEventHandler(_onKeyEvent);
+    _scroll.dispose();
     super.dispose();
   }
 
+  KeyEventResult _onKeyEvent(KeyEvent event) =>
+      _onKey(event) ? KeyEventResult.handled : KeyEventResult.ignored;
+
+  /// The end of a list that has only built what is on screen is a guess,
+  /// and gets better once the rows there have been built. So it looks
+  /// again after each jump, until the two agree.
+  void _jumpToEnd(ScrollPosition position, [int tries = 5]) {
+    position.jumpTo(position.maxScrollExtent);
+    if (tries == 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.positions.contains(position)) return;
+      if ((position.pixels - position.maxScrollExtent).abs() < .5) return;
+      _jumpToEnd(position, tries - 1);
+    });
+  }
+
+  /// Moves the shelf for [event], and answers whether it was one of the
+  /// keys that do.
+  bool _move(KeyEvent event) {
+    final keys = HardwareKeyboard.instance;
+    if (keys.isControlPressed ||
+        keys.isMetaPressed ||
+        keys.isAltPressed ||
+        keys.isShiftPressed ||
+        !_scroll.hasClients) {
+      return false;
+    }
+    // The last one, because for the frame in which one layout replaces
+    // another both are attached.
+    final position = _scroll.positions.last;
+    if (!position.hasContentDimensions) return false;
+    final row = switch (widget.controller.layout) {
+      LibraryLayout.grid => _cardHeight + _cardGap,
+      LibraryLayout.smallGrid => _smallCardHeight + _smallCardGap,
+      LibraryLayout.list || LibraryLayout.folders => 80.0,
+    };
+    // Held down, a key repeats some thirty times a second: a row of cards
+    // each time would go past too fast to see any of them.
+    final step = event is KeyRepeatEvent ? math.min(row, 60.0) : row;
+    // Short of a whole page, so the last row seen is still there.
+    final page = position.viewportDimension * .9;
+    final from = _target ?? position.pixels;
+    if (event.logicalKey == LogicalKeyboardKey.home ||
+        event.logicalKey == LogicalKeyboardKey.end) {
+      // Straight there: on the way it would build every card between.
+      _target = null;
+      if (event.logicalKey == LogicalKeyboardKey.home) {
+        position.jumpTo(position.minScrollExtent);
+      } else {
+        _jumpToEnd(position);
+      }
+      return true;
+    }
+    final to = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowDown => from + step,
+      LogicalKeyboardKey.arrowUp => from - step,
+      LogicalKeyboardKey.pageDown => from + page,
+      LogicalKeyboardKey.pageUp => from - page,
+      _ => null,
+    };
+    if (to == null) return false;
+    final target =
+        to.clamp(position.minScrollExtent, position.maxScrollExtent);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      position.jumpTo(target);
+      return true;
+    }
+    _target = target;
+    position
+        .animateTo(target,
+            duration: const Duration(milliseconds: 120), curve: Curves.easeOut)
+        .whenComplete(() {
+      // Unless a later press has already moved it on.
+      if (_target == target) _target = null;
+    });
+    return true;
+  }
+
   bool _onKey(KeyEvent event) {
-    if (event is! KeyDownEvent) return false;
+    if (event is KeyUpEvent) return false;
     if (!mounted || ModalRoute.of(context)?.isCurrent == false) return false;
     final focused = FocusManager.instance.primaryFocus?.context;
     if (focused != null &&
@@ -1340,6 +1448,8 @@ class _LibraryKeysState extends State<_LibraryKeys> {
             focused.findAncestorWidgetOfExactType<EditableText>() != null)) {
       return false;
     }
+    if (_move(event)) return true;
+    if (event is! KeyDownEvent) return false;
     final c = widget.controller;
     final keys = HardwareKeyboard.instance;
     if (event.logicalKey == LogicalKeyboardKey.keyA &&
@@ -1357,7 +1467,7 @@ class _LibraryKeysState extends State<_LibraryKeys> {
   }
 
   @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
+  Widget build(BuildContext context) => widget.builder(_scroll);
 }
 
 /// What a drag of mods between folders carries: the mod it started on,
