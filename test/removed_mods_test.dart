@@ -70,6 +70,21 @@ class _VanishingStore extends RemovedModStore {
   }
 }
 
+/// A folder on a different drive from the system's temp folder that a
+/// test may write to, if this machine has one. Never a drive that merely
+/// exists: that could be somebody's USB stick.
+Directory? _otherDrive() {
+  if (Platform.isLinux) {
+    final shm = Directory('/dev/shm');
+    return shm.existsSync() ? shm : null;
+  }
+  final runner = Platform.environment['RUNNER_TEMP'];
+  if (!Platform.isWindows || runner == null) return null;
+  return p.equals(p.rootPrefix(runner), p.rootPrefix(Directory.systemTemp.path))
+      ? null
+      : Directory(runner);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -314,6 +329,39 @@ void main() {
       final store = RemovedModStore(root: kept, modsDir: modsDir);
       await adapter.removeMod(mod, keepIn: store);
       expect(await store.list(), isEmpty);
+      expect(kept.listSync(), isEmpty);
+    });
+
+    // Only where there is another drive that is nobody's: CI has one on
+    // Linux, and may have one on Windows. It is the one way to find out
+    // what the system really answers a rename between two with.
+    test('a mod really on another drive leaves and comes back', () async {
+      final elsewhere = _otherDrive();
+      if (elsewhere == null) {
+        markTestSkipped('no second drive to test with');
+        return;
+      }
+      final far = elsewhere.createTempSync('mod_manager_removed');
+      addTearDown(() => far.deleteSync(recursive: true));
+      final probe = File(p.join(scratch.path, 'probe'))..writeAsStringSync('x');
+      try {
+        probe.renameSync(p.join(far.path, 'probe'));
+        markTestSkipped('the two are one drive after all');
+        return;
+      } on FileSystemException {
+        // Two drives, which is the case this is about.
+      }
+
+      final file = File(p.join(far.path, 'hair.package'))
+        ..writeAsStringSync('the hair');
+      final adapter = _Adapter(far);
+      final mod = (await adapter.listMods(far)).single;
+      final store = RemovedModStore(root: kept, modsDir: far);
+
+      await adapter.removeMod(mod, keepIn: store);
+      expect(file.existsSync(), isFalse);
+      await store.restore((await store.list()).single);
+      expect(file.readAsStringSync(), 'the hair');
       expect(kept.listSync(), isEmpty);
     });
 
