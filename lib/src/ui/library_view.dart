@@ -1837,7 +1837,8 @@ enum _FilterKind { category, folder, kind, tag }
 
 typedef _FilterEntry = ({String label, _FilterKind kind});
 
-/// The single-line filter row: category chips, then folder chips.
+/// The single-line filter row: file types, what the mods are, folders,
+/// then tags.
 /// Chips that don't fit move into a "..." popup menu at the end
 /// ([OverflowRow]). Folder chips, and only folder chips, can be
 /// drag-and-dropped onto each other to rearrange them, both on the line
@@ -1877,16 +1878,17 @@ class _FilterChipsState extends State<_FilterChips> {
   List<_FilterEntry> _entries(AppController c) => [
         for (final cat in c.categories)
           (label: cat, kind: _FilterKind.category),
-        // Subfolders of the mods folder act as a second filter axis;
-        // tapping the active one clears it again.
-        for (final f in c.folders) (label: f, kind: _FilterKind.folder),
-        // What the mods turn out to hold is the third, and sits ahead of
-        // the labels because nobody had to type it: it is there on a
-        // library opened for the first time.
+        // What the mods turn out to hold comes ahead of the folders.
+        // There are four of these at most and any number of those, so
+        // behind them a library with a few folders pushed every one into
+        // the menu and looked as if it had no categories (issue #29).
         for (final kind in c.kindCounts.keys)
           (label: kind, kind: _FilterKind.kind),
-        // The user's own labels are the fourth, and come last because
-        // they are the only axis a library can have none of.
+        // Subfolders of the mods folder; tapping the active one clears
+        // it again.
+        for (final f in c.folders) (label: f, kind: _FilterKind.folder),
+        // The user's own labels come last because they are the only axis
+        // a library can have none of.
         for (final tag in c.shownTagCounts.keys)
           (label: tag, kind: _FilterKind.tag),
       ];
@@ -1917,7 +1919,7 @@ class _FilterChipsState extends State<_FilterChips> {
             _FilterKind.tag => _tagChip(t, c, e.label),
             _FilterKind.category => _categoryChip(t, c, l, e.label),
           },
-        _overflowButton(t, c),
+        _overflowButton(t, c, l),
       ],
     );
   }
@@ -2038,28 +2040,41 @@ class _FilterChipsState extends State<_FilterChips> {
     );
   }
 
-  Widget _overflowButton(GameTheme t, AppController c) {
-    return HoverBuilder(
-      cursor: SystemMouseCursors.click,
-      builder: (context, hovered) => GestureDetector(
-        onTap: _toggleMenu,
-        child: Container(
-          key: _dotsKey,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-          decoration: BoxDecoration(
-            color: t.surface,
-            border: Border.all(
-              color: hovered ? t.accent.withValues(alpha: .5) : t.border,
-              width: 1.5,
+  /// Three dots alone read as "there is more text", and a narrow window
+  /// keeps most of the filters behind them, so it wears the filter icon
+  /// and says what it opens.
+  Widget _overflowButton(GameTheme t, AppController c, L l) {
+    return Tooltip(
+      message: l.moreFilters,
+      child: HoverBuilder(
+        cursor: SystemMouseCursors.click,
+        builder: (context, hovered) => GestureDetector(
+          onTap: _toggleMenu,
+          child: Container(
+            key: _dotsKey,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: t.surface,
+              border: Border.all(
+                color: hovered ? t.accent.withValues(alpha: .5) : t.border,
+                width: 1.5,
+              ),
+              borderRadius: BorderRadius.circular(20),
             ),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            '…',
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w800,
-              color: t.text,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.filter_list_rounded, size: 15, color: t.text),
+                const SizedBox(width: 5),
+                Text(
+                  '…',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: t.text,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

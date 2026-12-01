@@ -328,6 +328,9 @@ class LNl extends L {
   String get exportModList => 'Modlijst exporteren…';
 
   @override
+  String get moreFilters => 'Meer filters';
+
+  @override
   String get libraryRefresh => 'Ververs';
 
   @override

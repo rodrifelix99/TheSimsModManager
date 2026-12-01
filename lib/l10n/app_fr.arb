@@ -74,6 +74,7 @@
   "sortDisabledLast": "Les désactivés à la fin",
   "showHiddenMods": "Afficher les mods masqués ({count})",
   "exportModList": "Exporter la liste des mods…",
+  "moreFilters": "Plus de filtres",
   "libraryRefresh": "Actualiser",
   "libraryRootFolder": "Dossier Mods",
   "selectionTooltip": "Sélectionner",

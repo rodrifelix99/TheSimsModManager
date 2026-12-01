@@ -329,6 +329,9 @@ class LDe extends L {
   String get exportModList => 'Mod-Liste exportieren…';
 
   @override
+  String get moreFilters => 'Mehr Filter';
+
+  @override
   String get libraryRefresh => 'Aktualisieren';
 
   @override

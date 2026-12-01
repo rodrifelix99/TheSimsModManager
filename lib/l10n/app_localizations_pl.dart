@@ -339,6 +339,9 @@ class LPl extends L {
   String get exportModList => 'Eksportuj listę modów…';
 
   @override
+  String get moreFilters => 'Więcej filtrów';
+
+  @override
   String get libraryRefresh => 'Odśwież';
 
   @override

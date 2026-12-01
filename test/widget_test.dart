@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'dart:ui' show Size;
+import 'dart:ui' show Locale, Size;
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/gestures.dart' show kSecondaryButton;
@@ -14,6 +14,7 @@ import 'package:sims_mod_manager/src/core/mod.dart';
 import 'package:sims_mod_manager/src/core/package_insight.dart';
 import 'package:sims_mod_manager/src/services/settings_store.dart';
 import 'package:sims_mod_manager/src/ui/app.dart';
+import 'package:sims_mod_manager/src/ui/l10n.dart';
 import 'package:sims_mod_manager/src/ui/widgets.dart';
 
 import 'until.dart';
@@ -648,6 +649,40 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('mod 11'), findsOneWidget);
     expect(find.text('mod 0'), findsNothing);
+  });
+
+  // Issue #29: a Sims 3 library in folders showed "All", one folder and
+  // the menu button, so it looked as if there were no categories.
+  testWidgets('a library full of folders still shows what its mods are',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 824);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({'soundEffects': false});
+    final tempDir = Directory.systemTemp.createTempSync('mod_manager_ui');
+    addTearDown(() => tempDir.deleteSync(recursive: true));
+    for (var i = 0; i < 12; i++) {
+      final dir = Directory(p.join(tempDir.path, '_Convert these first $i'))
+        ..createSync();
+      File(p.join(dir.path, 'mod_$i.package')).writeAsStringSync('x');
+    }
+    final adapter = _FakeAdapter(tempDir)
+      ..contents = {
+        'mod_0.package': {'CAS parts': 1},
+      };
+    final settings = await SettingsStore.load();
+    final l = await L.delegate.load(const Locale('en'));
+    final chip = find.text('${l.modKindCas}  1');
+    await _pump(tester, GameRegistry([adapter]), settings, ready: chip);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // Hit-testable, because a chip that doesn't fit is in the tree too.
+    expect(chip.hitTestable(), findsOneWidget);
+    expect(find.byTooltip(l.moreFilters).hitTestable(), findsOneWidget);
+    await tester.tap(chip);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('mod 0'), findsOneWidget);
+    expect(find.text('mod 1'), findsNothing);
   });
 
   testWidgets('dragging a folder chip onto another reorders only folders',

@@ -328,6 +328,9 @@ class LEs extends L {
   String get exportModList => 'Exportar lista de mods…';
 
   @override
+  String get moreFilters => 'Más filtros';
+
+  @override
   String get libraryRefresh => 'Actualizar';
 
   @override

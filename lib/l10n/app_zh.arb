@@ -74,6 +74,7 @@
   "sortDisabledLast": "已停用的排在最后",
   "showHiddenMods": "显示隐藏的 MOD（{count}）",
   "exportModList": "导出 MOD 列表…",
+  "moreFilters": "更多筛选",
   "libraryRefresh": "刷新",
   "libraryRootFolder": "Mods 文件夹",
   "selectionTooltip": "选择",

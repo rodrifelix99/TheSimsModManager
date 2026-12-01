@@ -224,6 +224,7 @@
     }
   },
   "exportModList": "Export mod list…",
+  "moreFilters": "More filters",
   "libraryRefresh": "Refresh",
   "libraryRootFolder": "Mods folder",
   "selectionTooltip": "Select",

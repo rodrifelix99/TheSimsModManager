@@ -609,6 +609,12 @@ abstract class L {
   /// **'Export mod list…'**
   String get exportModList;
 
+  /// No description provided for @moreFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'More filters'**
+  String get moreFilters;
+
   /// No description provided for @libraryRefresh.
   ///
   /// In en, this message translates to:

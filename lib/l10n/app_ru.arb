@@ -74,6 +74,7 @@
   "sortDisabledLast": "Выключенные в конце",
   "showHiddenMods": "Показать скрытые моды ({count})",
   "exportModList": "Экспортировать список модов…",
+  "moreFilters": "Ещё фильтры",
   "libraryRefresh": "Обновить",
   "libraryRootFolder": "Папка Mods",
   "selectionTooltip": "Выбрать",

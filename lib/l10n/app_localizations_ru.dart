@@ -338,6 +338,9 @@ class LRu extends L {
   String get exportModList => 'Экспортировать список модов…';
 
   @override
+  String get moreFilters => 'Ещё фильтры';
+
+  @override
   String get libraryRefresh => 'Обновить';
 
   @override

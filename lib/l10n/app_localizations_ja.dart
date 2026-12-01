@@ -311,6 +311,9 @@ class LJa extends L {
   String get exportModList => 'MODリストを書き出す…';
 
   @override
+  String get moreFilters => 'ほかのフィルター';
+
+  @override
   String get libraryRefresh => '更新';
 
   @override

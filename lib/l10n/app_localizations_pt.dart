@@ -330,6 +330,9 @@ class LPt extends L {
   String get exportModList => 'Exportar lista de mods…';
 
   @override
+  String get moreFilters => 'Mais filtros';
+
+  @override
   String get libraryRefresh => 'Atualizar';
 
   @override

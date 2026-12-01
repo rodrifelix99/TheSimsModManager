@@ -328,6 +328,9 @@ class LIt extends L {
   String get exportModList => 'Esporta l\'elenco delle mod…';
 
   @override
+  String get moreFilters => 'Altri filtri';
+
+  @override
   String get libraryRefresh => 'Aggiorna';
 
   @override
