@@ -221,6 +221,8 @@ class LibraryView extends StatelessWidget {
               ? _EmptyLibrary(theme: t, controller: c)
               : switch (c.layout) {
                   LibraryLayout.grid => _modGrid(t, c, visible),
+                  LibraryLayout.smallGrid =>
+                    _modGrid(t, c, visible, small: true),
                   LibraryLayout.list => _modList(t, c, visible),
                   LibraryLayout.folders => _modFolders(t, c),
                 },
@@ -722,10 +724,12 @@ class LibraryView extends StatelessWidget {
             cursor: SystemMouseCursors.click,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
-              width: 34,
+              // Narrower than the buttons around it: there are four, and
+              // the header has to fit a window under the minimum size.
+              width: 30,
               height: 32,
               // The segment that is in force is the only raised thing in
-              // the track; the other two are holes in it.
+              // the track; the others are holes in it.
               decoration: t.skin.decorate(t, SkinSurface.row,
                   radius: 8,
                   state: skinState(active: active),
@@ -748,6 +752,9 @@ class LibraryView extends StatelessWidget {
       child: Row(
         children: [
           button(LibraryLayout.grid, Icons.grid_view_rounded, l.viewGrid),
+          const SizedBox(width: 2),
+          button(
+              LibraryLayout.smallGrid, Icons.apps_rounded, l.viewSmallGrid),
           const SizedBox(width: 2),
           button(LibraryLayout.list, Icons.view_list_rounded, l.viewList),
           const SizedBox(width: 2),
@@ -1056,22 +1063,31 @@ class LibraryView extends StatelessWidget {
   /// The offset is kept in the route's storage bucket, which outlives the
   /// screen switch, and the key says which list it belongs to - see
   /// [AppController.libraryPositionKey].
-  Widget _modGrid(GameTheme t, AppController c, List<Mod> visible) {
+  Widget _modGrid(GameTheme t, AppController c, List<Mod> visible,
+      {bool small = false}) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = (constraints.maxWidth / 320).floor().clamp(1, 4);
+        // The small cards have no ceiling: a wider window is for seeing
+        // more of them, not bigger ones.
+        final columns = small
+            ? (constraints.maxWidth / 176).floor().clamp(1, 1000)
+            : (constraints.maxWidth / 320).floor().clamp(1, 4);
+        final gap = small ? 12.0 : 16.0;
         return GridView.builder(
           key: PageStorageKey('grid.${c.libraryPositionKey}'),
           padding: const EdgeInsets.fromLTRB(28, 4, 28, 28),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
-            mainAxisExtent: 210,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 16,
+            mainAxisExtent: small ? 176 : 210,
+            crossAxisSpacing: gap,
+            mainAxisSpacing: gap,
           ),
           itemCount: visible.length,
           itemBuilder: (context, i) => _dimIfHidden(
-              c, visible[i], _GridCard(theme: t, controller: c, mod: visible[i])),
+              c,
+              visible[i],
+              _GridCard(
+                  theme: t, controller: c, mod: visible[i], small: small)),
         );
       },
     );
@@ -2364,11 +2380,17 @@ class _FilterChipsState extends State<_FilterChips> {
 
 class _GridCard extends StatelessWidget {
   const _GridCard(
-      {required this.theme, required this.controller, required this.mod});
+      {required this.theme,
+      required this.controller,
+      required this.mod,
+      this.small = false});
 
   final GameTheme theme;
   final AppController controller;
   final Mod mod;
+
+  /// The picture, the name and the switch, and nothing else.
+  final bool small;
 
   @override
   Widget build(BuildContext context) {
@@ -2426,36 +2448,57 @@ class _GridCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
-                height: 120,
+                height: small ? 140 : 120,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
+                    ColoredBox(color: t.surfaceAlt),
                     ModThumb(
                       seed: mod.name,
                       bytes: c.thumbnailOf(mod),
+                      // The whole picture. Most previews are square and
+                      // this strip is far wider than it is tall, so
+                      // filling it cut more than half of one away and
+                      // the mod had to be opened to be seen (issue #29).
+                      fit: BoxFit.contain,
                       // Cards are at most ~320 logical px wide.
-                      decodeWidth: 640,
+                      decodeWidth: small ? 352 : 640,
                     ),
-                    Positioned(
-                      left: 10,
-                      bottom: 10,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: .28),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          p.extension(mod.name),
-                          style: TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 10,
-                            color: Colors.white.withValues(alpha: .9),
+                    if (!small)
+                      Positioned(
+                        left: 10,
+                        bottom: 10,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: .28),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            p.extension(mod.name),
+                            style: TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 10,
+                              color: Colors.white.withValues(alpha: .9),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    // A small card has room for one thing down here, and
+                    // a warning is worth more than the extension. Scaled
+                    // rather than clipped, since its word is translated.
+                    if (small && badge != null)
+                      Positioned(
+                        left: 8,
+                        right: 8,
+                        bottom: 8,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: badge,
+                        ),
+                      ),
                     if (badge != null || hovered || c.hasSelection)
                       Positioned(
                         left: 10,
@@ -2466,7 +2509,7 @@ class _GridCard extends StatelessWidget {
                               _SelectTick(theme: t, controller: c, mod: mod),
                               const SizedBox(width: 7),
                             ],
-                            if (badge != null) badge,
+                            if (badge != null && !small) badge,
                           ],
                         ),
                       ),
@@ -2484,88 +2527,116 @@ class _GridCard extends StatelessWidget {
                   ],
                 ),
               ),
+              Expanded(child: small ? _name(t, mod) : _facts(t, c, l, mod)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// One line, with the rest of a long name in a tooltip: these cards are
+  /// for looking at.
+  Widget _name(GameTheme t, Mod mod) {
+    return Tooltip(
+      message: modTitle(mod),
+      waitDuration: const Duration(milliseconds: 600),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            modTitle(mod),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              height: 1.15,
+              color: t.text,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _facts(GameTheme t, AppController c, L l, Mod mod) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              modTitle(mod),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                height: 1.15,
-                                color: t.text,
-                              ),
-                            ),
-                          ),
-                          if (modVersion(mod) != null) ...[
-                            const SizedBox(width: 6),
-                            Text(
-                              modVersion(mod)!,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: t.muted.withValues(alpha: .75),
-                              ),
-                            ),
-                          ],
-                          const SizedBox(width: 8),
-                          Text(
-                            modDate(mod),
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: t.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        modSubtitle(l, c, mod),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: t.muted,
-                        ),
-                      ),
-                      const Spacer(),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          TagChip(
-                            label: l.categoryName(mod.category),
-                            color: t.accent,
-                            background: t.tint,
-                          ),
-                          Text(
-                            formatBytes(mod.sizeBytes),
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: t.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                child: Text(
+                  modTitle(mod),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    height: 1.15,
+                    color: t.text,
                   ),
+                ),
+              ),
+              if (modVersion(mod) != null) ...[
+                const SizedBox(width: 6),
+                Text(
+                  modVersion(mod)!,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: t.muted.withValues(alpha: .75),
+                  ),
+                ),
+              ],
+              const SizedBox(width: 8),
+              Text(
+                modDate(mod),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: t.muted,
                 ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 2),
+          Text(
+            modSubtitle(l, c, mod),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: t.muted,
+            ),
+          ),
+          const Spacer(),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              TagChip(
+                label: l.categoryName(mod.category),
+                color: t.accent,
+                background: t.tint,
+              ),
+              Text(
+                formatBytes(mod.sizeBytes),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: t.muted,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

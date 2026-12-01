@@ -298,6 +298,9 @@ class LPt extends L {
   String get viewGrid => 'Grade';
 
   @override
+  String get viewSmallGrid => 'Cartões pequenos';
+
+  @override
   String get viewList => 'Lista';
 
   @override

@@ -64,6 +64,7 @@
   "dismiss": "关闭",
   "searchMods": "搜索 MOD…",
   "viewGrid": "网格",
+  "viewSmallGrid": "小卡片",
   "viewList": "列表",
   "viewFolders": "文件夹",
   "sortTooltip": "排序",

@@ -296,6 +296,9 @@ class LEs extends L {
   String get viewGrid => 'Cuadrícula';
 
   @override
+  String get viewSmallGrid => 'Tarjetas pequeñas';
+
+  @override
   String get viewList => 'Lista';
 
   @override

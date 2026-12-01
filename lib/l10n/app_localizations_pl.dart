@@ -307,6 +307,9 @@ class LPl extends L {
   String get viewGrid => 'Siatka';
 
   @override
+  String get viewSmallGrid => 'Małe karty';
+
+  @override
   String get viewList => 'Lista';
 
   @override

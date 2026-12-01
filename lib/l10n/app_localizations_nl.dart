@@ -296,6 +296,9 @@ class LNl extends L {
   String get viewGrid => 'Raster';
 
   @override
+  String get viewSmallGrid => 'Kleine kaarten';
+
+  @override
   String get viewList => 'Lijst';
 
   @override

@@ -306,6 +306,9 @@ class LRu extends L {
   String get viewGrid => 'Сетка';
 
   @override
+  String get viewSmallGrid => 'Маленькие карточки';
+
+  @override
   String get viewList => 'Список';
 
   @override

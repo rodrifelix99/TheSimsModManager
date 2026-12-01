@@ -299,6 +299,9 @@ class LFr extends L {
   String get viewGrid => 'Grille';
 
   @override
+  String get viewSmallGrid => 'Petites cartes';
+
+  @override
   String get viewList => 'Liste';
 
   @override

@@ -549,6 +549,12 @@ abstract class L {
   /// **'Grid'**
   String get viewGrid;
 
+  /// No description provided for @viewSmallGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Small cards'**
+  String get viewSmallGrid;
+
   /// No description provided for @viewList.
   ///
   /// In en, this message translates to:

@@ -296,6 +296,9 @@ class LEn extends L {
   String get viewGrid => 'Grid';
 
   @override
+  String get viewSmallGrid => 'Small cards';
+
+  @override
   String get viewList => 'List';
 
   @override

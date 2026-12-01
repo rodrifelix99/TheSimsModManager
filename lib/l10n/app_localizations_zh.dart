@@ -275,6 +275,9 @@ class LZh extends L {
   String get viewGrid => '网格';
 
   @override
+  String get viewSmallGrid => '小卡片';
+
+  @override
   String get viewList => '列表';
 
   @override

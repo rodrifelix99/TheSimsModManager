@@ -279,6 +279,9 @@ class LJa extends L {
   String get viewGrid => 'グリッド';
 
   @override
+  String get viewSmallGrid => '小さいカード';
+
+  @override
   String get viewList => 'リスト';
 
   @override

@@ -58,11 +58,13 @@ enum AppScreen { library, detail, settings, shop, saves, packs, creations }
 /// [all] is both, i.e. no narrowing at all.
 enum ModStateFilter { all, enabled, disabled }
 
-/// How the library draws the mods that got past the filters. [folders]
+/// How the library draws the mods that got past the filters. [smallGrid]
+/// is [grid] with the cards cut down to the picture and the name, for
+/// looking through a lot of them at once. [folders]
 /// is [list] with the rows gathered under the subfolder each one sits
 /// in - the shape of the mods directory, which the folder chips can only
 /// filter by, one at a time.
-enum LibraryLayout { grid, list, folders }
+enum LibraryLayout { grid, smallGrid, list, folders }
 
 /// The order the mods that got past the filters are drawn in. [name] is
 /// the file name A to Z, which is how the library read before there was
@@ -816,6 +818,7 @@ class AppController extends ChangeNotifier {
   }
 
   LibraryLayout get layout => switch (settings.libraryLayout) {
+        'smallGrid' => LibraryLayout.smallGrid,
         'list' => LibraryLayout.list,
         'folders' => LibraryLayout.folders,
         _ => LibraryLayout.grid,

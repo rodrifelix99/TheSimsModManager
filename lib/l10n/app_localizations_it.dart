@@ -296,6 +296,9 @@ class LIt extends L {
   String get viewGrid => 'Griglia';
 
   @override
+  String get viewSmallGrid => 'Schede piccole';
+
+  @override
   String get viewList => 'Elenco';
 
   @override

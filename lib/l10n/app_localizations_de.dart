@@ -297,6 +297,9 @@ class LDe extends L {
   String get viewGrid => 'Raster';
 
   @override
+  String get viewSmallGrid => 'Kleine Karten';
+
+  @override
   String get viewList => 'Liste';
 
   @override

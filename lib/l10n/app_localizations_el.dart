@@ -296,6 +296,9 @@ class LEl extends L {
   String get viewGrid => 'Πλέγμα';
 
   @override
+  String get viewSmallGrid => 'Μικρές κάρτες';
+
+  @override
   String get viewList => 'Λίστα';
 
   @override

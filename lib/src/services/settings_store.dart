@@ -210,8 +210,8 @@ class SettingsStore {
   Future<void> setDisabledLast(bool value) =>
       _prefs.setBool('disabledLast', value);
 
-  /// Library layout: 'grid' cards, 'list' rows, or 'folders' (rows under
-  /// a header per subfolder). Falls back to the boolean this used to be,
+  /// Library layout: 'grid' cards, 'smallGrid' ones, 'list' rows, or
+  /// 'folders' (rows under a header per subfolder). Falls back to the boolean this used to be,
   /// so an install that already picked a side keeps it.
   String get libraryLayout =>
       _prefs.getString('libraryLayout') ??
