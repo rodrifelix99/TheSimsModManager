@@ -176,6 +176,12 @@ class SettingsStore {
   Future<void> setConfirmDelete(bool value) =>
       _prefs.setBool('confirmDelete', value);
 
+  /// Whether an uninstalled mod is kept for a while instead of deleted.
+  /// Turning it off leaves what is already kept where it is.
+  bool get keepRemovedMods => _prefs.getBool('keepRemovedMods') ?? true;
+  Future<void> setKeepRemovedMods(bool value) =>
+      _prefs.setBool('keepRemovedMods', value);
+
   bool get showDisabled => _prefs.getBool('showDisabled') ?? true;
   Future<void> setShowDisabled(bool value) =>
       _prefs.setBool('showDisabled', value);

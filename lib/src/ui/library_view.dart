@@ -16,6 +16,7 @@ import 'install_destination_dialog.dart';
 import 'l10n.dart';
 import 'mod_presentation.dart';
 import 'move_folder_dialog.dart';
+import 'removed_mods_dialog.dart';
 import 'tag_dialog.dart';
 import 'scan_backdrop.dart';
 import 'widgets.dart';
@@ -159,7 +160,7 @@ class LibraryView extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 14),
-              _sortButton(t, c, l),
+              _sortButton(context, t, c, l),
               const SizedBox(width: 6),
               _viewToggle(t, c, l),
               const SizedBox(width: 6),
@@ -615,7 +616,8 @@ class LibraryView extends StatelessWidget {
   /// sink under the rest. One menu because they answer the same question:
   /// the grouping holds whichever order is picked, so a library sorted by
   /// date still reads by date within each half.
-  Widget _sortButton(GameTheme t, AppController c, L l) {
+  Widget _sortButton(
+      BuildContext context, GameTheme t, AppController c, L l) {
     String label(LibrarySort sort) => switch (sort) {
           LibrarySort.name => l.sortByName,
           LibrarySort.recent => l.sortByRecent,
@@ -662,7 +664,7 @@ class LibraryView extends StatelessWidget {
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
             side: BorderSide(color: t.border)),
-        itemBuilder: (context) => [
+        itemBuilder: (_) => [
           for (final sort in LibrarySort.values)
             row(label(sort), c.sort == sort, () => c.setSort(sort)),
           const PopupMenuDivider(),
@@ -676,10 +678,14 @@ class LibraryView extends StatelessWidget {
           // Not an order, but a thing done to the whole list, and the
           // header has no width left for another button in a minimum-size
           // window once the labels are translated.
-          if (c.mods.isNotEmpty) ...[
-            const PopupMenuDivider(),
+          if (c.mods.isNotEmpty || c.canRestoreMods) const PopupMenuDivider(),
+          if (c.mods.isNotEmpty)
             row(l.exportModList, false, c.exportModList),
-          ],
+          // Here as well as in Settings because here is where a mod is
+          // missed, and an emptied library still has its header.
+          if (c.canRestoreMods)
+            row(l.removedModsMenu, false,
+                () => showRemovedMods(context, c, theme: t)),
         ],
         child: HoverBuilder(
           cursor: SystemMouseCursors.click,
@@ -1216,7 +1222,9 @@ Future<void> _deleteFolder(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                l.deleteFolderBody,
+                c.keepsRemovedMods
+                    ? l.deleteFolderBodyKept
+                    : l.deleteFolderBody,
                 style: TextStyle(
                     fontSize: 13.5, fontWeight: FontWeight.w600, color: t.muted),
               ),
@@ -1671,7 +1679,9 @@ class _SelectionBar extends StatelessWidget {
                 ),
               ),
               content: Text(
-                l.selectionDeleteBody(count),
+                c.keepsRemovedMods
+                    ? l.selectionDeleteBodyKept(count)
+                    : l.selectionDeleteBody(count),
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,

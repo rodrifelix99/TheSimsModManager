@@ -657,6 +657,89 @@ class LEl extends L {
   }
 
   @override
+  String uninstallConfirmBodyKept(String path) {
+    return 'Μπορείς να το επαναφέρεις από τα «Πρόσφατα απεγκατεστημένα» για 30 ημέρες:\n$path';
+  }
+
+  @override
+  String selectionDeleteBodyKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Μπορείς να επαναφέρεις και τα $count από τα «Πρόσφατα απεγκατεστημένα» για 30 ημέρες.',
+      one:
+          'Μπορείς να το επαναφέρεις από τα «Πρόσφατα απεγκατεστημένα» για 30 ημέρες.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteFolderBodyKept =>
+      'Ο φάκελος χάνεται, μαζί με τους υποφακέλους. Μπορείς να επαναφέρεις τα mods του από τα «Πρόσφατα απεγκατεστημένα» για 30 ημέρες, αλλά ό,τι άλλο έχει μέσα χάνεται οριστικά.';
+
+  @override
+  String get prefKeepRemovedTitle =>
+      'Διατήρηση απεγκατεστημένων mods για 30 ημέρες';
+
+  @override
+  String get prefKeepRemovedDesc =>
+      'Για να μπορείς να τα επαναφέρεις. Αν το κλείσεις, διαγράφονται αμέσως και ελευθερώνεται ο χώρος';
+
+  @override
+  String sectionRemovedMods(String game) {
+    return 'ΠΡΟΣΦΑΤΑ ΑΠΕΓΚΑΤΕΣΤΗΜΕΝΑ · $game';
+  }
+
+  @override
+  String get removedModsTitle => 'Πρόσφατα απεγκατεστημένα';
+
+  @override
+  String get removedModsMenu => 'Πρόσφατα απεγκατεστημένα…';
+
+  @override
+  String get removedModsDesc =>
+      'Άλλαξες γνώμη; Τα mods που απεγκαθιστάς μένουν εδώ για 30 ημέρες';
+
+  @override
+  String get removedModsShow => 'Εμφάνιση';
+
+  @override
+  String get removedModsEmpty =>
+      'Δεν υπάρχει τίποτα εδώ προς το παρόν. Τα mods που απεγκαθιστάς μένουν εδώ για 30 ημέρες, μήπως τα θελήσεις πίσω.';
+
+  @override
+  String get removedModsRestore => 'Επαναφορά';
+
+  @override
+  String get removedModsRestoreAll => 'Επαναφορά όλων';
+
+  @override
+  String get removedModsErase => 'Οριστική διαγραφή όλων';
+
+  @override
+  String removedModsEraseConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Να διαγραφούν οριστικά και τα $count mods; Δεν υπάρχει αναίρεση.',
+      one: 'Να διαγραφεί οριστικά αυτό το mod; Δεν υπάρχει αναίρεση.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String errorBulkRestoreFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mods δεν επαναφέρθηκαν',
+      one: '1 mod δεν επαναφέρθηκε',
+    );
+    return '$_temp0 - μπορεί να υπάρχει ήδη αρχείο με αυτό το όνομα ή ο φάκελος να είναι μόνο για ανάγνωση.';
+  }
+
+  @override
   String get cancel => 'Ακύρωση';
 
   @override

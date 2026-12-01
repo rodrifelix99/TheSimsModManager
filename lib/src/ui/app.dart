@@ -1,5 +1,5 @@
 import 'dart:async' show StreamSubscription;
-import 'dart:io' show File;
+import 'dart:io' show Directory, File;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show Intl;
@@ -52,6 +52,7 @@ class ModManagerApp extends StatefulWidget {
     this.checkElevated,
     this.probeServices,
     this.whatsNewTable,
+    this.removedModsFolder,
   });
 
   final GameRegistry registry;
@@ -111,6 +112,11 @@ class ModManagerApp extends StatefulWidget {
   /// release this build is.
   final List<WhatsNewEntry>? whatsNewTable;
 
+  /// Where uninstalled mods are kept, per game; null means the app's own
+  /// data folder, and nowhere at all under test. Injectable so a test
+  /// keeps them in a folder of its own.
+  final Directory? Function(String gameId)? removedModsFolder;
+
   @override
   State<ModManagerApp> createState() => _ModManagerAppState();
 }
@@ -128,7 +134,8 @@ class _ModManagerAppState extends State<ModManagerApp> {
       pickImagePath: widget.pickImagePath,
       checkElevated: widget.checkElevated,
       probeServices: widget.probeServices,
-      whatsNewTable: widget.whatsNewTable);
+      whatsNewTable: widget.whatsNewTable,
+      removedModsFolder: widget.removedModsFolder);
 
   /// The language and theme currently rendered. Mirrored out of the
   /// controller rather than read from it during build: this widget sits

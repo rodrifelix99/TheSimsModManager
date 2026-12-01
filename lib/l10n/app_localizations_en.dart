@@ -653,6 +653,88 @@ class LEn extends L {
   }
 
   @override
+  String uninstallConfirmBodyKept(String path) {
+    return 'You can bring it back from Recently uninstalled for the next 30 days:\n$path';
+  }
+
+  @override
+  String selectionDeleteBodyKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'You can bring all $count back from Recently uninstalled for the next 30 days.',
+      one:
+          'You can bring it back from Recently uninstalled for the next 30 days.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteFolderBodyKept =>
+      'The folder goes, subfolders and all. You can bring its mods back from Recently uninstalled for the next 30 days, but anything else in there is gone for good.';
+
+  @override
+  String get prefKeepRemovedTitle => 'Keep uninstalled mods for 30 days';
+
+  @override
+  String get prefKeepRemovedDesc =>
+      'So you can bring them back. With this off they’re deleted right away, which frees up the space';
+
+  @override
+  String sectionRemovedMods(String game) {
+    return 'RECENTLY UNINSTALLED · $game';
+  }
+
+  @override
+  String get removedModsTitle => 'Recently uninstalled';
+
+  @override
+  String get removedModsMenu => 'Recently uninstalled…';
+
+  @override
+  String get removedModsDesc =>
+      'Changed your mind? Mods you uninstall are kept here for 30 days';
+
+  @override
+  String get removedModsShow => 'Show';
+
+  @override
+  String get removedModsEmpty =>
+      'Nothing here right now. Mods you uninstall wait here for 30 days in case you want them back.';
+
+  @override
+  String get removedModsRestore => 'Bring back';
+
+  @override
+  String get removedModsRestoreAll => 'Bring all back';
+
+  @override
+  String get removedModsErase => 'Delete all for good';
+
+  @override
+  String removedModsEraseConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete all $count mods for good? There’s no undo.',
+      one: 'Delete this mod for good? There’s no undo.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String errorBulkRestoreFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mods couldn’t be brought back',
+      one: '1 mod couldn’t be brought back',
+    );
+    return '$_temp0 - there may already be a file with that name, or the folder may be write-protected.';
+  }
+
+  @override
   String get cancel => 'Cancel';
 
   @override

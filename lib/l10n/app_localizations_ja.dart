@@ -621,6 +621,81 @@ class LJa extends L {
   }
 
   @override
+  String uninstallConfirmBodyKept(String path) {
+    return '30 日間は「最近アンインストールした MOD」から元に戻せます：\n$path';
+  }
+
+  @override
+  String selectionDeleteBodyKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 個とも、30 日間は「最近アンインストールした MOD」から元に戻せます。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteFolderBodyKept =>
+      'このフォルダはサブフォルダごと消えます。中の MOD は 30 日間「最近アンインストールした MOD」から元に戻せますが、それ以外のファイルは完全に消えます。';
+
+  @override
+  String get prefKeepRemovedTitle => 'アンインストールした MOD を 30 日間残す';
+
+  @override
+  String get prefKeepRemovedDesc => 'あとで元に戻せます。オフにするとすぐに削除され、その分の容量が空きます';
+
+  @override
+  String sectionRemovedMods(String game) {
+    return '最近アンインストールした MOD · $game';
+  }
+
+  @override
+  String get removedModsTitle => '最近アンインストールした MOD';
+
+  @override
+  String get removedModsMenu => '最近アンインストールした MOD…';
+
+  @override
+  String get removedModsDesc => 'やっぱり必要になったら。アンインストールした MOD は 30 日間ここに残ります';
+
+  @override
+  String get removedModsShow => '表示';
+
+  @override
+  String get removedModsEmpty =>
+      '今は何もありません。アンインストールした MOD は、元に戻せるように 30 日間ここに残ります。';
+
+  @override
+  String get removedModsRestore => '元に戻す';
+
+  @override
+  String get removedModsRestoreAll => 'すべて元に戻す';
+
+  @override
+  String get removedModsErase => 'すべて完全に削除';
+
+  @override
+  String removedModsEraseConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'MOD $count 個を完全に削除しますか？元には戻せません。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String errorBulkRestoreFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'MOD $count 個を元に戻せませんでした。同じ名前のファイルがすでにあるか、フォルダが書き込み禁止なのかもしれません。',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get cancel => 'キャンセル';
 
   @override

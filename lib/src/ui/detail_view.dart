@@ -358,7 +358,9 @@ class DetailView extends StatelessWidget {
                 ),
               ),
               content: Text(
-                l.uninstallConfirmBody(mod.path),
+                c.keepsRemovedMods
+                    ? l.uninstallConfirmBodyKept(mod.path)
+                    : l.uninstallConfirmBody(mod.path),
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,

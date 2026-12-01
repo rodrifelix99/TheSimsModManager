@@ -655,6 +655,88 @@ class LEs extends L {
   }
 
   @override
+  String uninstallConfirmBodyKept(String path) {
+    return 'Puedes recuperarlo en «Desinstalados recientemente» durante 30 días:\n$path';
+  }
+
+  @override
+  String selectionDeleteBodyKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Puedes recuperar los $count en «Desinstalados recientemente» durante 30 días.',
+      one:
+          'Puedes recuperarlo en «Desinstalados recientemente» durante 30 días.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteFolderBodyKept =>
+      'La carpeta desaparece, subcarpetas incluidas. Puedes recuperar sus mods en «Desinstalados recientemente» durante 30 días, pero todo lo demás que haya dentro se borra para siempre.';
+
+  @override
+  String get prefKeepRemovedTitle => 'Guardar los mods desinstalados 30 días';
+
+  @override
+  String get prefKeepRemovedDesc =>
+      'Para que puedas recuperarlos. Si lo desactivas, se borran al momento y liberas el espacio';
+
+  @override
+  String sectionRemovedMods(String game) {
+    return 'DESINSTALADOS RECIENTEMENTE · $game';
+  }
+
+  @override
+  String get removedModsTitle => 'Desinstalados recientemente';
+
+  @override
+  String get removedModsMenu => 'Desinstalados recientemente…';
+
+  @override
+  String get removedModsDesc =>
+      '¿Has cambiado de idea? Los mods que desinstalas se guardan aquí 30 días';
+
+  @override
+  String get removedModsShow => 'Ver';
+
+  @override
+  String get removedModsEmpty =>
+      'Ahora mismo no hay nada. Los mods que desinstalas esperan aquí 30 días por si los quieres de vuelta.';
+
+  @override
+  String get removedModsRestore => 'Recuperar';
+
+  @override
+  String get removedModsRestoreAll => 'Recuperar todos';
+
+  @override
+  String get removedModsErase => 'Borrar todos para siempre';
+
+  @override
+  String removedModsEraseConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '¿Borrar los $count mods para siempre? No hay vuelta atrás.',
+      one: '¿Borrar este mod para siempre? No hay vuelta atrás.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String errorBulkRestoreFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mods no se pudieron recuperar',
+      one: '1 mod no se pudo recuperar',
+    );
+    return '$_temp0: puede que ya haya un archivo con ese nombre o que la carpeta esté protegida contra escritura.';
+  }
+
+  @override
   String get cancel => 'Cancelar';
 
   @override

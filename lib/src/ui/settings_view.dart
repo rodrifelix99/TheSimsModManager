@@ -13,6 +13,7 @@ import 'game_theme.dart';
 import 'install_folder_dialog.dart';
 import 'l10n.dart';
 import 'mod_presentation.dart';
+import 'removed_mods_dialog.dart';
 import 'widgets.dart';
 
 /// Settings: mod-management toggles, per-game mods folder, about card.
@@ -78,6 +79,19 @@ class SettingsView extends StatelessWidget {
                     sound: _toggleSound(s.confirmDelete),
                     setting: 'confirmDelete',
                     value: !s.confirmDelete,
+                  ),
+                ),
+                _divider(t),
+                _prefRow(
+                  t,
+                  title: l.prefKeepRemovedTitle,
+                  desc: l.prefKeepRemovedDesc,
+                  value: s.keepRemovedMods,
+                  onToggle: () => c.setPref(
+                    () => s.setKeepRemovedMods(!s.keepRemovedMods),
+                    sound: _toggleSound(s.keepRemovedMods),
+                    setting: 'keepRemovedMods',
+                    value: !s.keepRemovedMods,
                   ),
                 ),
                 // Only games that read mods from several folders have
@@ -459,6 +473,20 @@ class SettingsView extends StatelessWidget {
           // own page is where it can be overruled.
           _ShopFolderRow(
               key: ValueKey(c.adapter.game.id), theme: t, controller: c),
+          if (c.canRestoreMods) ...[
+            const SizedBox(height: 24),
+            _sectionLabel(t, l.sectionRemovedMods(c.adapter.game.name)),
+            Container(
+              decoration: _cardDecoration(t),
+              child: _linkRow(
+                t,
+                title: l.removedModsTitle,
+                desc: l.removedModsDesc,
+                buttonLabel: l.removedModsShow,
+                onTap: () => showRemovedMods(context, c, theme: t),
+              ),
+            ),
+          ],
           // The way back for a clash the user settled on a mod whose page
           // now shows nothing about it - which is most of them, since the
           // last ignored pair takes the whole warning panel with it.

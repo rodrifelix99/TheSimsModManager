@@ -423,6 +423,57 @@
       }
     }
   },
+  "uninstallConfirmBodyKept": "You can bring it back from Recently uninstalled for the next 30 days:\n{path}",
+  "@uninstallConfirmBodyKept": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "selectionDeleteBodyKept": "{count, plural, =1{You can bring it back from Recently uninstalled for the next 30 days.} other{You can bring all {count} back from Recently uninstalled for the next 30 days.}}",
+  "@selectionDeleteBodyKept": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteFolderBodyKept": "The folder goes, subfolders and all. You can bring its mods back from Recently uninstalled for the next 30 days, but anything else in there is gone for good.",
+  "prefKeepRemovedTitle": "Keep uninstalled mods for 30 days",
+  "prefKeepRemovedDesc": "So you can bring them back. With this off they’re deleted right away, which frees up the space",
+  "sectionRemovedMods": "RECENTLY UNINSTALLED · {game}",
+  "@sectionRemovedMods": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "removedModsTitle": "Recently uninstalled",
+  "removedModsMenu": "Recently uninstalled…",
+  "removedModsDesc": "Changed your mind? Mods you uninstall are kept here for 30 days",
+  "removedModsShow": "Show",
+  "removedModsEmpty": "Nothing here right now. Mods you uninstall wait here for 30 days in case you want them back.",
+  "removedModsRestore": "Bring back",
+  "removedModsRestoreAll": "Bring all back",
+  "removedModsErase": "Delete all for good",
+  "removedModsEraseConfirm": "{count, plural, =1{Delete this mod for good? There’s no undo.} other{Delete all {count} mods for good? There’s no undo.}}",
+  "@removedModsEraseConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "errorBulkRestoreFailed": "{count, plural, =1{1 mod couldn’t be brought back} other{{count} mods couldn’t be brought back}} - there may already be a file with that name, or the folder may be write-protected.",
+  "@errorBulkRestoreFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cancel": "Cancel",
   "uninstall": "Uninstall",
   "conflictSameFileHeading": "{count, plural, =1{Another enabled mod is exactly the same file:} other{{count} other enabled mods are exactly the same file:}}",

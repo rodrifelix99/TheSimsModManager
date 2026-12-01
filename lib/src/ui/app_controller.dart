@@ -35,6 +35,7 @@ import '../core/mod_tags.dart';
 import '../core/mod_thumbnails.dart';
 import '../core/package_insight.dart';
 import '../core/placed_mods.dart';
+import '../core/removed_mods.dart';
 import '../core/stock_backup.dart';
 import '../core/save_edit.dart';
 import '../core/save_game.dart';
@@ -243,9 +244,11 @@ class AppController extends ChangeNotifier {
     Future<bool> Function()? checkElevated,
     Future<Reachability> Function(String? mirrorBase)? probeServices,
     List<WhatsNewEntry>? whatsNewTable,
+    Directory? Function(String gameId)? removedModsFolder,
     int artworkBudgetBytes = defaultArtworkBudgetBytes,
   })  : _artworkBudgetBytes = artworkBudgetBytes,
         _whatsNewTable = whatsNewTable ?? whatsNewEntries,
+        _removedModsFolder = removedModsFolder ?? _ownRemovedModsFolder,
         _sfx = sfx ?? Sfx(),
         analytics = analytics ?? Analytics.disabled(),
         _checkElevated = checkElevated ?? isRunningElevated,
@@ -3386,6 +3389,10 @@ class AppController extends ChangeNotifier {
     // walkthrough's second page is waiting to hear.
     scanningGames = false;
     notifyListeners();
+    for (final adapter in registry.adapters) {
+      final folder = _removedModsFolder(adapter.game.id);
+      if (folder != null) await purgeRemovedMods(folder);
+    }
   }
 
   /// Remote flags landing after the first frame. Beyond the repaint: a
@@ -4008,7 +4015,7 @@ class AppController extends ChangeNotifier {
     if (isDemoMod(mod)) return _removeDemoMod(mod);
     AppMessage? error;
     try {
-      await _adapter.removeMod(mod);
+      await _adapter.removeMod(mod, keepIn: _keepIn);
       playSound(UiSound.uninstall);
       analytics.capture('mod_removed', {
         'game': _adapter.game.id,
@@ -4037,6 +4044,106 @@ class AppController extends ChangeNotifier {
     await _refreshKeepingError(error);
   }
 
+  final Directory? Function(String gameId) _removedModsFolder;
+
+  /// Nowhere under test: a test uninstalling a mod must not be able to
+  /// fill, or expire, the real folder of whoever is running it.
+  static Directory? _ownRemovedModsFolder(String gameId) =>
+      Platform.environment.containsKey('FLUTTER_TEST')
+          ? null
+          : removedModsFolder(gameId);
+
+  /// The uninstalled mods of the game on screen. Built per use, because
+  /// the placed records it carries move with every mod put back.
+  RemovedModStore? get _removedMods => _removedModsOf(_adapter, modsDir);
+
+  RemovedModStore? _removedModsOf(GameAdapter adapter, Directory? root) {
+    final folder = _removedModsFolder(adapter.game.id);
+    if (root == null || folder == null) return null;
+    return RemovedModStore(
+        root: folder, modsDir: root, placed: _placedPaths(adapter, root));
+  }
+
+  /// Where an uninstall puts its files, or null to delete them. A batch
+  /// reads it once, before it starts: the sidebar still works while one
+  /// runs, and another game's answer would file the rest under that game.
+  RemovedModStore? get _keepIn =>
+      settings.keepRemovedMods ? _removedMods : null;
+
+  /// Whether an uninstalled mod can be put back, which is what the
+  /// dialogs that ask about uninstalling have to get right.
+  bool get keepsRemovedMods => _keepIn != null;
+
+  /// Whether there is anywhere to look for uninstalled mods. Not the same
+  /// question: turning the setting off leaves what is already kept.
+  bool get canRestoreMods => _removedMods != null;
+
+  Future<List<RemovedMod>> listRemovedMods() async =>
+      await _removedMods?.list() ?? const [];
+
+  /// Puts [entries] back where they were, and answers with what went
+  /// wrong if anything did.
+  Future<AppMessage?> restoreMods(List<RemovedMod> entries) async {
+    final root = modsDir;
+    final adapter = _adapter;
+    if (bulkRunning || root == null || !canRestoreMods || entries.isEmpty) {
+      return null;
+    }
+    final gameId = adapter.game.id;
+    var restored = 0;
+    var failed = 0;
+    AppMessage? failure;
+    await _runBatch(entries, (entry) async {
+      try {
+        final path = await _removedModsOf(adapter, root)!.restore(entry);
+        restored++;
+        if (entry.placed) {
+          await _rememberPlaced(gameId, {
+            ...?_placedMods[gameId],
+            p.relative(enabledPathOf(path), from: root.path),
+          });
+        }
+      } catch (e, stack) {
+        failure ??= _bulkFailure(e, stack, action: 'restore');
+        failed++;
+      }
+    });
+    playSound(failed > 0 ? UiSound.error : UiSound.install);
+    analytics.capture('mods_restored',
+        {'game': gameId, 'mods': restored, 'failed': failed});
+    final error = _batchError(failure, failed, 'bulkRestoreFailed');
+    await _refreshKeepingError(error);
+    return error;
+  }
+
+  /// Deletes [entries] for good.
+  Future<AppMessage?> eraseRemovedMods(List<RemovedMod> entries) async {
+    final store = _removedMods;
+    if (bulkRunning || store == null || entries.isEmpty) return null;
+    final gameId = _adapter.game.id;
+    var erased = 0;
+    var failed = 0;
+    AppMessage? failure;
+    await _runBatch(entries, (entry) async {
+      try {
+        await store.erase(entry);
+        erased++;
+      } catch (e, stack) {
+        failure ??= _bulkFailure(e, stack, action: 'erase');
+        failed++;
+      }
+    });
+    playSound(failed > 0 ? UiSound.error : UiSound.uninstall);
+    analytics.capture('removed_mods_erased', {
+      'game': gameId,
+      'mods': erased,
+      'failed': failed,
+    });
+    await _updateDiskSpace();
+    notifyListeners();
+    return _batchError(failure, failed, 'bulkRemoveFailed');
+  }
+
   /// How far the running bulk action has got, as (done, total); null when
   /// none is running, which is also how the selection bar knows whether
   /// to draw its buttons or a progress strip.
@@ -4047,8 +4154,7 @@ class AppController extends ChangeNotifier {
   bool _bulkCancelled = false;
 
   /// Stops the batch after the file it is on. What has already happened
-  /// stays done: these are renames and deletes on the user's disk, and an
-  /// undo is not something the app can honestly offer.
+  /// stays done.
   void cancelBulk() {
     if (bulkRunning) _bulkCancelled = true;
   }
@@ -4079,12 +4185,15 @@ class AppController extends ChangeNotifier {
 
   /// Deletes [folder] and everything inside it - the mods it holds, the
   /// subfolders below it, and the readmes and screenshots that came with
-  /// them. There is no undo, which is why the dialog that calls this
-  /// counts the mods out first.
+  /// them. The mods are kept like any other uninstall's ([_keepIn]) and
+  /// nothing else is, which is why the dialog that calls this says so
+  /// and counts the mods out first.
   Future<void> deleteFolder(String folder) async {
     final root = modsDir;
     if (bulkRunning || root == null || !canDeleteFolder(folder)) return;
     final targets = modsInFolder(folder);
+    final adapter = _adapter;
+    final keepIn = _keepIn;
     var failed = 0;
     AppMessage? failure;
     final removed = <String>{};
@@ -4096,7 +4205,7 @@ class AppController extends ChangeNotifier {
         return;
       }
       try {
-        await _adapter.removeMod(mod);
+        await adapter.removeMod(mod, keepIn: keepIn);
       } catch (e, stack) {
         failure ??= _bulkFailure(e, stack, action: 'remove');
         failed++;
@@ -4356,6 +4465,8 @@ class AppController extends ChangeNotifier {
     if (bulkRunning) return;
     final targets = selectedMods;
     if (targets.isEmpty) return;
+    final adapter = _adapter;
+    final keepIn = _keepIn;
     var failed = 0;
     var bytes = 0;
     AppMessage? failure;
@@ -4369,7 +4480,7 @@ class AppController extends ChangeNotifier {
         return;
       }
       try {
-        await _adapter.removeMod(mod);
+        await adapter.removeMod(mod, keepIn: keepIn);
       } catch (e, stack) {
         failure ??= _bulkFailure(e, stack, action: 'remove');
         failed++;

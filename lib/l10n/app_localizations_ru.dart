@@ -674,6 +674,94 @@ class LRu extends L {
   }
 
   @override
+  String uninstallConfirmBodyKept(String path) {
+    return 'В течение 30 дней его можно вернуть из «Недавно удалённых»:\n$path';
+  }
+
+  @override
+  String selectionDeleteBodyKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'В течение 30 дней все $count можно вернуть из «Недавно удалённых».',
+      many:
+          'В течение 30 дней все $count можно вернуть из «Недавно удалённых».',
+      few: 'В течение 30 дней все $count можно вернуть из «Недавно удалённых».',
+      one: 'В течение 30 дней его можно вернуть из «Недавно удалённых».',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteFolderBodyKept =>
+      'Папка исчезнет вместе с вложенными. Моды из неё можно вернуть из «Недавно удалённых» в течение 30 дней, а всё остальное пропадёт насовсем.';
+
+  @override
+  String get prefKeepRemovedTitle => 'Хранить удалённые моды 30 дней';
+
+  @override
+  String get prefKeepRemovedDesc =>
+      'Чтобы их можно было вернуть. Если выключить, они удаляются сразу и освобождают место';
+
+  @override
+  String sectionRemovedMods(String game) {
+    return 'НЕДАВНО УДАЛЁННЫЕ · $game';
+  }
+
+  @override
+  String get removedModsTitle => 'Недавно удалённые';
+
+  @override
+  String get removedModsMenu => 'Недавно удалённые…';
+
+  @override
+  String get removedModsDesc =>
+      'Передумаешь - удалённые моды хранятся здесь 30 дней';
+
+  @override
+  String get removedModsShow => 'Показать';
+
+  @override
+  String get removedModsEmpty =>
+      'Пока тут пусто. Удалённые моды хранятся здесь 30 дней на случай, если захочешь их вернуть.';
+
+  @override
+  String get removedModsRestore => 'Вернуть';
+
+  @override
+  String get removedModsRestoreAll => 'Вернуть все';
+
+  @override
+  String get removedModsErase => 'Удалить все насовсем';
+
+  @override
+  String removedModsEraseConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Удалить насовсем все $count мода? Отменить это нельзя.',
+      many: 'Удалить насовсем все $count модов? Отменить это нельзя.',
+      few: 'Удалить насовсем все $count мода? Отменить это нельзя.',
+      one: 'Удалить $count мод насовсем? Отменить это нельзя.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String errorBulkRestoreFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count мода не удалось вернуть',
+      many: '$count модов не удалось вернуть',
+      few: '$count мода не удалось вернуть',
+      one: '$count мод не удалось вернуть',
+    );
+    return '$_temp0 - возможно, файл с таким именем уже есть или папка защищена от записи.';
+  }
+
+  @override
   String get cancel => 'Отмена';
 
   @override

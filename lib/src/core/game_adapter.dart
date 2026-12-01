@@ -13,6 +13,7 @@ import 'mod.dart';
 import 'mod_archive.dart';
 import 'mod_catalog.dart';
 import 'package_insight.dart';
+import 'removed_mods.dart';
 import 'resource_cfg.dart';
 import 'save_edit.dart';
 import 'save_game.dart';
@@ -343,7 +344,9 @@ abstract class GameAdapter {
       {InstallPlacement placement = const SortedPlacement(),
       Set<String> placed = const {}});
 
-  Future<void> removeMod(Mod mod);
+  /// Uninstalls [mod], and whatever came with it. With [keepIn] the files
+  /// are moved there, to be put back later; without it they are deleted.
+  Future<void> removeMod(Mod mod, {RemovedModStore? keepIn});
 
   /// Moves [mod] into [destination] and returns it where it now sits.
   ///
@@ -1269,14 +1272,25 @@ abstract class FolderBasedGameAdapter implements GameAdapter {
   }
 
   @override
-  Future<void> removeMod(Mod mod) async {
+  Future<void> removeMod(Mod mod, {RemovedModStore? keepIn}) async {
     final name = p.basename(mod.path);
+    // Before anything moves: the record of what is being kept has to be
+    // on the disk first (see [RemovedModStore.open]).
+    final companions = await companionsOf(mod.path);
+    final kept = await keepIn?.open(mod, companions);
+    Future<void> discard(int index, File file) => kept == null
+        ? deleteModFile(file)
+        : keepIn!.take(kept, index, file, delete: deleteModFile);
     try {
-      await _retryWhileLocked(() => deleteModFile(File(mod.path)),
+      await _retryWhileLocked(() => discard(0, File(mod.path)),
           name: name, inUse: () => AppMessage('fileInUseDelete', [name]));
     } on PathNotFoundException {
       // Already off the disk (a second window, the user's own file
       // manager). That is what the caller asked for; nothing to report.
+      if (kept != null) await keepIn!.discard(kept);
+    } catch (_) {
+      if (kept != null) await keepIn!.discard(kept);
+      rethrow;
     }
     // A mod that replaced one of the game's own files leaves a hole
     // rather than a gap: uninstalling a routing fix must give the game
@@ -1290,14 +1304,19 @@ abstract class FolderBasedGameAdapter implements GameAdapter {
     // settings the user does not remember writing. After the mod, never
     // before: a companion that could not be deleted must not be the
     // reason a mod stays in the library.
-    for (final beside in [
-      ...await companionsOf(mod.path),
-      ...await generatedBesideMod(mod.path),
-    ]) {
+    for (final (i, companion) in companions.indexed) {
       try {
-        await deleteModFile(beside);
+        await discard(i + 1, companion);
       } catch (_) {
         // The mod is gone, which is what was asked for.
+      }
+    }
+    // What the app made itself it can make again, so none of it is kept.
+    for (final generated in await generatedBesideMod(mod.path)) {
+      try {
+        await deleteModFile(generated);
+      } catch (_) {
+        // Same again.
       }
     }
   }

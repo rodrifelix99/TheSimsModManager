@@ -1113,6 +1113,102 @@ abstract class L {
   /// **'The file will be deleted from disk:\n{path}'**
   String uninstallConfirmBody(String path);
 
+  /// No description provided for @uninstallConfirmBodyKept.
+  ///
+  /// In en, this message translates to:
+  /// **'You can bring it back from Recently uninstalled for the next 30 days:\n{path}'**
+  String uninstallConfirmBodyKept(String path);
+
+  /// No description provided for @selectionDeleteBodyKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{You can bring it back from Recently uninstalled for the next 30 days.} other{You can bring all {count} back from Recently uninstalled for the next 30 days.}}'**
+  String selectionDeleteBodyKept(int count);
+
+  /// No description provided for @deleteFolderBodyKept.
+  ///
+  /// In en, this message translates to:
+  /// **'The folder goes, subfolders and all. You can bring its mods back from Recently uninstalled for the next 30 days, but anything else in there is gone for good.'**
+  String get deleteFolderBodyKept;
+
+  /// No description provided for @prefKeepRemovedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep uninstalled mods for 30 days'**
+  String get prefKeepRemovedTitle;
+
+  /// No description provided for @prefKeepRemovedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'So you can bring them back. With this off they’re deleted right away, which frees up the space'**
+  String get prefKeepRemovedDesc;
+
+  /// No description provided for @sectionRemovedMods.
+  ///
+  /// In en, this message translates to:
+  /// **'RECENTLY UNINSTALLED · {game}'**
+  String sectionRemovedMods(String game);
+
+  /// No description provided for @removedModsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently uninstalled'**
+  String get removedModsTitle;
+
+  /// No description provided for @removedModsMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently uninstalled…'**
+  String get removedModsMenu;
+
+  /// No description provided for @removedModsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed your mind? Mods you uninstall are kept here for 30 days'**
+  String get removedModsDesc;
+
+  /// No description provided for @removedModsShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get removedModsShow;
+
+  /// No description provided for @removedModsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here right now. Mods you uninstall wait here for 30 days in case you want them back.'**
+  String get removedModsEmpty;
+
+  /// No description provided for @removedModsRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring back'**
+  String get removedModsRestore;
+
+  /// No description provided for @removedModsRestoreAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring all back'**
+  String get removedModsRestoreAll;
+
+  /// No description provided for @removedModsErase.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all for good'**
+  String get removedModsErase;
+
+  /// No description provided for @removedModsEraseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete this mod for good? There’s no undo.} other{Delete all {count} mods for good? There’s no undo.}}'**
+  String removedModsEraseConfirm(int count);
+
+  /// No description provided for @errorBulkRestoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 mod couldn’t be brought back} other{{count} mods couldn’t be brought back}} - there may already be a file with that name, or the folder may be write-protected.'**
+  String errorBulkRestoreFailed(int count);
+
   /// No description provided for @cancel.
   ///
   /// In en, this message translates to:

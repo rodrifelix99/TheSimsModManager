@@ -676,6 +676,96 @@ class LPl extends L {
   }
 
   @override
+  String uninstallConfirmBodyKept(String path) {
+    return 'Przez 30 dni możesz go przywrócić w „Ostatnio odinstalowanych”:\n$path';
+  }
+
+  @override
+  String selectionDeleteBodyKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Przez 30 dni możesz przywrócić wszystkie $count w „Ostatnio odinstalowanych”.',
+      many:
+          'Przez 30 dni możesz przywrócić wszystkie $count w „Ostatnio odinstalowanych”.',
+      few:
+          'Przez 30 dni możesz przywrócić wszystkie $count w „Ostatnio odinstalowanych”.',
+      one: 'Przez 30 dni możesz go przywrócić w „Ostatnio odinstalowanych”.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get deleteFolderBodyKept =>
+      'Folder zniknie razem z podfolderami. Mody z niego możesz przez 30 dni przywrócić w „Ostatnio odinstalowanych”, ale cała reszta przepadnie na dobre.';
+
+  @override
+  String get prefKeepRemovedTitle =>
+      'Przechowuj odinstalowane mody przez 30 dni';
+
+  @override
+  String get prefKeepRemovedDesc =>
+      'Żeby dało się je przywrócić. Po wyłączeniu są usuwane od razu i zwalniają miejsce';
+
+  @override
+  String sectionRemovedMods(String game) {
+    return 'OSTATNIO ODINSTALOWANE · $game';
+  }
+
+  @override
+  String get removedModsTitle => 'Ostatnio odinstalowane';
+
+  @override
+  String get removedModsMenu => 'Ostatnio odinstalowane…';
+
+  @override
+  String get removedModsDesc =>
+      'Zmieniasz zdanie? Odinstalowane mody czekają tu 30 dni';
+
+  @override
+  String get removedModsShow => 'Pokaż';
+
+  @override
+  String get removedModsEmpty =>
+      'Na razie nic tu nie ma. Odinstalowane mody czekają tu 30 dni, na wypadek gdyby były ci znowu potrzebne.';
+
+  @override
+  String get removedModsRestore => 'Przywróć';
+
+  @override
+  String get removedModsRestoreAll => 'Przywróć wszystkie';
+
+  @override
+  String get removedModsErase => 'Usuń wszystkie na dobre';
+
+  @override
+  String removedModsEraseConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Usunąć na dobre wszystkie $count moda? Nie da się tego cofnąć.',
+      many: 'Usunąć na dobre wszystkie $count modów? Nie da się tego cofnąć.',
+      few: 'Usunąć na dobre wszystkie $count mody? Nie da się tego cofnąć.',
+      one: 'Usunąć tego moda na dobre? Nie da się tego cofnąć.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String errorBulkRestoreFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count moda nie dało się przywrócić',
+      many: '$count modów nie dało się przywrócić',
+      few: '$count modów nie dało się przywrócić',
+      one: '$count moda nie dało się przywrócić',
+    );
+    return '$_temp0 - może jest już plik o tej nazwie albo folder jest tylko do odczytu.';
+  }
+
+  @override
   String get cancel => 'Anuluj';
 
   @override

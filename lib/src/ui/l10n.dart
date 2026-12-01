@@ -177,6 +177,8 @@ extension AppText on L {
       'bulkRemoveFailed' =>
         errorBulkRemoveFailed(int.tryParse(arg(0)) ?? 0),
       'bulkMoveFailed' => errorBulkMoveFailed(int.tryParse(arg(0)) ?? 0),
+      'bulkRestoreFailed' =>
+        errorBulkRestoreFailed(int.tryParse(arg(0)) ?? 0),
       'fileNameTaken' => errorFileNameTaken(arg(0)),
       'folderNameBad' => errorFolderNameBad(arg(0)),
       'folderTooDeep' => errorFolderTooDeep(int.tryParse(arg(0)) ?? 0),
